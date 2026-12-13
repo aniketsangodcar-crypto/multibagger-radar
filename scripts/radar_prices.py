@@ -1,6 +1,8 @@
 """Monthly price history (split-adjusted closes) from Yahoo Finance, cached.
 
-{symbol: {"2016-06": 123.4, ...}} - NSE symbols map to SYMBOL.NS, BSE codes to CODE.BO.
+series: {symbol: {"2016-06": 123.4, ...}}   monthly close
+traded: {symbol: {"2016-06": 5.2, ...}}     monthly traded value, Rs Cr (close x volume)
+NSE symbols map to SYMBOL.NS, BSE codes to CODE.BO.
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ def load_prices() -> dict:
     if PRICE_FILE.exists():
         with gzip.open(PRICE_FILE, "rt", encoding="utf-8") as f:
             return json.load(f)
-    return {"fetched_at": None, "series": {}}
+    return {"fetched_at": None, "series": {}, "traded": {}}
 
 
 def save_prices(data: dict) -> None:
@@ -55,11 +57,14 @@ def fetch_prices(universe: pd.DataFrame, data: dict | None = None, max_age_days=
             continue
         for yt, sym in tick.items():
             try:
-                close = (df[yt]["Close"] if isinstance(df.columns, pd.MultiIndex) else df["Close"]).dropna()
+                sub = df[yt] if isinstance(df.columns, pd.MultiIndex) else df
+                close, vol = sub["Close"].dropna(), sub["Volume"]
             except KeyError:
                 continue
             if len(close):
                 data["series"][sym] = {d.strftime("%Y-%m"): round(float(v), 4) for d, v in close.items()}
+                tv = (close * vol.reindex(close.index).fillna(0) / 1e7).round(3)
+                data.setdefault("traded", {})[sym] = {d.strftime("%Y-%m"): float(v) for d, v in tv.items()}
         if (i // chunk) % 10 == 0:
             log.info("  prices %d/%d", min(i + chunk, len(todo)), len(todo))
     data["fetched_at"] = datetime.now(IST).isoformat(timespec="seconds")
@@ -88,3 +93,26 @@ def latest_price(series: dict):
         return None, None
     k = max(series)
     return series[k], k
+
+
+def median_traded(traded: dict, ym: str, months=6):
+    """Median monthly traded value (Rs Cr) over the `months` before ym, or None."""
+    if not traded:
+        return None
+    y, m = map(int, ym.split("-"))
+    vals = []
+    for _ in range(months):
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+        v = traded.get(f"{y:04d}-{m:02d}")
+        if v is not None:
+            vals.append(v)
+    if not vals:
+        return None
+    vals.sort()
+    return vals[len(vals) // 2]
+
+
+def last_month(series: dict):
+    return max(series) if series else None

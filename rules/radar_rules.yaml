@@ -1,30 +1,42 @@
 # ------------------------------------------------------------------
 # Multibagger Radar - settings (runs every 15 days)
+# Changing these changes the model: the forward ledger records a hash of
+# this file with every run, so results before and after a change stay separate.
 # ------------------------------------------------------------------
 
 run:
   fetch_budget_minutes: 300      # time allowed for refreshing Screener pages
   refresh_older_than_days: 14    # refresh every stock not fetched in the last 14 days
-  price_source: yahoo            # monthly closes, split-adjusted
+  delisted_share_of_budget: 0.25 # part of the budget for delisted/suspended companies
 
 backtest:
-  vintages: [2017, 2018, 2019, 2020, 2021]   # decision dates: 1 July of each year
-  train_vintages: [2017, 2018, 2019]          # model learns from these
-  test_vintages: [2020, 2021]                 # and is judged on these (out of sample)
-  horizon_years: 5
-  target_multiple: 4             # "multibagger" = price up 4x+ within the horizon
-  top_n: 50                      # size of the radar list judged each vintage
+  vintages: [2017, 2018, 2019, 2020, 2021, 2022, 2023]   # decision dates: 1 July of each year
+  horizon_years: 3               # outcome window; 3 years lets the test be done "in real time"
+  target_multiple: 3             # "multibagger" = price up 3x+ within the horizon (~44%/yr)
+  min_train_vintages: 1
+  top_n: 50                      # size of the radar list judged each year
 
-gates:                            # hard filters before scoring (applied at every date)
+# Walk-forward: a test year Y is scored by a model trained ONLY on years whose
+# outcome was already known by 1 July of Y (vintage + horizon <= Y). Nothing from
+# the future leaks into any test.
+
+gates:                            # hard filters, applied at every date
   min_mcap_cr: 100
-  max_mcap_cr: 10000             # small enough to still multiply
+  max_mcap_cr: 10000
   min_years_history: 3
-  require_profit: true           # last full-year net profit > 0
+  require_profit: true            # last full-year net profit > 0
   max_de: 1.5
+  min_monthly_traded_cr: 2        # median monthly traded value (6 months before the date), Rs Cr
+
+survivorship:
+  include_delisted: true          # bring delisted/suspended BSE companies into the history
+  bse_status_lists: [Delisted, Suspended]
+  # a company whose price stops before the outcome date counts as NOT a multibagger
+  # unless its last traded price had already reached the target
 
 model:
-  regularisation_C: 0.5          # logistic regression strength (lower = simpler)
-  min_feature_coverage: 0.6      # drop features available for < 60% of stocks
+  regularisation_C: 0.5
+  min_feature_coverage: 0.6
 
 output:
   radar_size: 50

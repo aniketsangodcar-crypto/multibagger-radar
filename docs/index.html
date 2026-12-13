@@ -125,7 +125,7 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
   <a class="brand" href="index.html">
     <svg width="34" height="22" viewBox="0 0 34 22" fill="none" stroke="#9bc4a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 13h6l3-9 5 16 4-12 3 5h11"/></svg>
     <span><b>Multibagger Radar</b><small>India · Every 15 days</small></span></a>
-  <div class="tabs"><a class="on" href="#radar">Radar</a><a href="#backtest">Backtest</a><a href="#past">Past picks</a><a href="#method">Method</a></div>
+  <div class="tabs"><a class="on" href="#radar">Radar</a><a href="#backtest">Backtest</a><a href="#past">Past picks</a><a href="#ledger">Track record</a><a href="#bias">Bias</a></div>
   <div class="upd">Run <select id="run" aria-label="Radar run"></select></div>
 </div></nav>
 
@@ -161,15 +161,33 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
   </div>
 
   <section class="panel" id="past">
-    <div class="ph"><h3>🕰 What it would have picked</h3><p>The top 15 from each test year, ranked by the model trained only on earlier years, and what each did next.</p></div>
+    <div class="ph"><h3>🕰 What it would have picked</h3><p>The top 15 each year, as the model of that time would have ranked them, and what each did next.</p></div>
     <div class="segs" id="pastSegs"></div>
-    <div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Stock</th><th>Next 5 yrs</th><th>To today</th><th>Multibagger?</th></tr></thead><tbody id="pastBody"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Stock</th><th>Next <span class="hz">3</span> yrs</th><th>To today</th><th>Multibagger?</th></tr></thead><tbody id="pastBody"></tbody></table></div>
+  </section>
+
+  <section class="panel" id="ledger">
+    <div class="ph"><h3>📒 Forward track record</h3><p>Every run's top 50 is frozen with its date and a fingerprint of the rules, then tracked from that day against the median listed stock. This is the one test no hindsight can touch.</p></div>
+    <div class="tw"><table><thead><tr><th class="l">Run</th><th class="l">Rules</th><th>Tracked</th><th>Picks median</th><th>Market median</th><th>Picks up</th><th>Best</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
+  </section>
+
+  <section class="panel" id="bias">
+    <div class="ph"><h3>🧭 How bias is handled</h3></div>
+    <div class="tw"><table><thead><tr><th class="l">Bias</th><th class="l">What the radar does</th><th class="l">Status</th></tr></thead><tbody>
+      <tr><td class="l"><b>Look-ahead</b></td><td class="l" style="white-space:normal">At each 1 July it uses only results for years ending by 31 March.</td><td class="l"><span class="chip">Handled</span></td></tr>
+      <tr><td class="l"><b>Learning from the future</b></td><td class="l" style="white-space:normal">Walk-forward test: each year is judged by a model trained only on outcomes already known then.</td><td class="l"><span class="chip">Handled</span></td></tr>
+      <tr><td class="l"><b>Survivorship</b></td><td class="l" style="white-space:normal">Delisted and suspended BSE companies are in the history; one that stops trading counts as a miss unless it had already hit the target.</td><td class="l"><span class="chip w">Partly</span> <span class="small" style="text-transform:none">only where Screener and Yahoo still hold their data</span></td></tr>
+      <tr><td class="l"><b>Dilution</b></td><td class="l" style="white-space:normal">Past market cap is corrected for shares issued since; splits and bonuses are not mistaken for dilution.</td><td class="l"><span class="chip">Handled</span></td></tr>
+      <tr><td class="l"><b>Untradeable stocks</b></td><td class="l" style="white-space:normal">Gate: at least ₹<span id="liq">2</span> Cr traded a month (median of the 6 months before each date).</td><td class="l"><span class="chip">Handled</span></td></tr>
+      <tr><td class="l"><b>Restated numbers</b></td><td class="l" style="white-space:normal">Screener shows past years as last reported, which can differ from what was first published.</td><td class="l"><span class="chip w">Open</span> <span class="small" style="text-transform:none">no free source of original filings</span></td></tr>
+      <tr><td class="l"><b>Hindsight in the design</b></td><td class="l" style="white-space:normal">Rules are versioned; the forward track record shows how each version's picks actually did.</td><td class="l"><span class="chip">Tracked</span></td></tr>
+    </tbody></table></div>
   </section>
 
   <section class="about" id="method">
-    <div><b>How it works</b>For each decision date (1 July 2017–2021) it uses only annual results public by then: 20 traits such as size, P/E, ROCE and its trend, growth and acceleration, margins, cash conversion, debt, dilution and promoter stake. A stock counts as a multibagger if its price rose <span id="mTarget">4×</span> within <span id="mHorizon">5</span> years.</div>
-    <div><b>Honest testing</b>The model learns from the early years and is judged on the later ones it never saw. Traits are ranked within each date, so it compares stocks with their peers of the time. Gates: profitable, ₹100–10,000 Cr market cap, debt/equity under 1.5.</div>
-    <div><b>Read with care</b>Only companies listed today are in the history, so failures that delisted are missing and hit rates read high. Past market caps are estimated from today's cap and the price. This is a research shortlist — check every name yourself.</div>
+    <div><b>How it works</b>For each decision date (1 July 2017–2023) it uses only annual results public by then: 20 traits such as size, P/E, ROCE and its trend, growth and acceleration, margins, cash conversion, debt, dilution and promoter stake. A stock counts as a multibagger if its price rose <span id="mTarget">4×</span> within <span id="mHorizon">5</span> years.</div>
+    <div><b>Honest testing</b>Walk-forward: every test year is scored by a model that only knew outcomes available at the time. Traits are ranked within each date, so stocks are compared with their peers of the time. Gates: profitable, ₹100–10,000 Cr market cap, debt/equity under 1.5, and enough trading.</div>
+    <div><b>Read with care</b>Some failed companies still drop out of the history where no data survives, and past results are as later reported, so hit rates may still read a little high. This is a research shortlist — check every name yourself.</div>
   </section>
 </div>
 <footer id="disc">Educational content only. Not SEBI-registered investment advice. Do your own research before investing.</footer>
@@ -196,15 +214,15 @@ async function load(f){
   D=await get(f);
   if(!D){$("kpis").innerHTML='<div class="kpi">No radar run yet — the first one is on its way.</div>';return}
   if(D.demo&&!document.querySelector(".demo"))$("intro").insertAdjacentHTML("beforeend",'<span class="demo">Demo data</span>');
-  $("mTarget").textContent=D.settings.target_multiple+"×";$("mHorizon").textContent=D.settings.horizon_years;
+  $("mTarget").textContent=D.settings.target_multiple+"×";$("mHorizon").textContent=D.settings.horizon_years;$("liq").textContent=D.settings.gates.min_monthly_traded_cr;
   if(D.disclaimer)$("disc").textContent=D.disclaimer;
   $("allBtn").textContent=`All scored (${num((D.all?.rows||[]).length,0)})`;
   render();
 }
 function kpis(){
   const t=D.backtest.test,avg=k=>t.reduce((s,e)=>s+(e[k]||0),0)/t.length,hit=avg("top_hit_rate"),base=avg("base_rate");
-  $("kpis").innerHTML=[["Companies scanned",num(D.universe.records,0),`${num(D.universe.passed_gates_today,0)} pass the gates today`],
-    ["Hit rate on unseen years",pc(hit)+` <small>top ${D.settings.top_n}</small>`,`${D.settings.target_multiple}× in ${D.settings.horizon_years} yrs · test years ${D.settings.test_vintages.join(", ")}`],
+  $("kpis").innerHTML=[["Companies scanned",num(D.universe.records,0),`incl. ${num(D.universe.delisted_records||0,0)} delisted · ${num(D.universe.passed_gates_today,0)} pass the gates today`],
+    ["Real-time hit rate",pc(hit)+` <small>top ${D.settings.top_n}</small>`,`${D.settings.target_multiple}× in ${D.settings.horizon_years} yrs · ${t.map(e=>e.vintage).join(", ")}, each judged only on what was known then`],
     ["Base rate",pc(base),"Any gated stock, picked at random"],["Lift",x(base?hit/base:null),"How much better than random"]]
    .map(([a,b,c])=>`<div class="kpi"><div class="t">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
 }
@@ -227,9 +245,9 @@ function table(){
   $("more").style.display=rows.length>limit?"":"none";$("more").textContent=`Show more (${num(rows.length-limit,0)} left)`;
 }
 function backtest(){
-  const all=[...D.backtest.train.map(e=>({...e,set:"train"})),...D.backtest.test.map(e=>({...e,set:"test"}))],mx=Math.max(...all.map(e=>e.top_hit_rate),1);
-  $("btMeta").textContent=`${num(D.universe.backtest_rows,0)} stock-years · ${num(D.universe.multibaggers_in_history,0)} went ${D.settings.target_multiple}×+ within ${D.settings.horizon_years} yrs. Green = the radar's top ${D.settings.top_n}; grey = all gated stocks.`;
-  $("vintages").innerHTML=all.map(e=>`<div class="vrow"><div><b>${e.vintage}</b><span class="tag ${e.set==="test"?"t":""}">${e.set==="test"?"unseen":"learned"}</span></div>
+  const all=D.backtest.test,mx=Math.max(...all.map(e=>e.top_hit_rate),1);
+  $("btMeta").textContent=`Walk-forward: each year is picked by a model trained only on years whose ${D.settings.horizon_years}-year outcome was already known then. ${num(D.universe.backtest_rows,0)} stock-years, incl. ${num(D.universe.backtest_delisted||0,0)} from delisted companies and ${num(D.universe.backtest_ended_early||0,0)} that stopped trading (counted as misses unless already ${D.settings.target_multiple}×). Green = top ${D.settings.top_n}; grey = all gated stocks.`;
+  $("vintages").innerHTML=all.map(e=>`<div class="vrow"><div><b>${e.vintage}</b><div class="small" style="text-transform:none">learned from ${e.trained_on[0]}${e.trained_on.length>1?"–"+e.trained_on[e.trained_on.length-1]:""}</div></div>
     <div class="bars"><div class="hb"><i style="width:${e.top_hit_rate/mx*100}%;background:var(--green)"></i></div><div class="hb"><i style="width:${e.base_rate/mx*100}%;background:var(--line-2)"></i></div></div>
     <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> vs ${pc(e.base_rate)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} vs ${x(e.median_ret_all)}</div></div></div>`).join("");
 }
@@ -243,7 +261,7 @@ function past(){
   document.querySelectorAll("#pastSegs .seg").forEach(b=>b.onclick=()=>{pastV=+b.dataset.v;past()});
   const p=P.find(p=>p.vintage===pastV);
   $("pastBody").innerHTML=p.picks.map((r,i)=>`<tr class="row" data-s="${esc(r.symbol)}"><td class="l small">${i+1}</td><td class="l"><div class="stk"><div class="mono">${esc(ini(r.symbol,r.name))}</div><div><b>${esc(r.symbol)}</b><span>${esc(r.name)}</span></div></div></td>
-    <td>${x(r.ret)}</td><td>${x(r.ret_to_now)}</td><td class="${r.hit?"hit":"miss"}">${r.hit?"✓ yes":"no"}</td></tr>`).join("");
+    <td>${x(r.ret)}${r.ended_early?' <span class="tag">stopped trading</span>':""}</td><td>${x(r.ret_to_now)}</td><td class="${r.hit?"hit":"miss"}">${r.hit?"✓ yes":"no"}</td></tr>`).join("");
   document.querySelectorAll("#pastBody tr.row").forEach(t=>t.onclick=()=>openStock(t.dataset.s));
 }
 
@@ -308,15 +326,21 @@ async function openStock(sym){
     <div class="cc wide"><h4>All 20 traits</h4><p>Value today and where it ranks among the ${num(D?.universe?.passed_gates_today,0)} gated stocks (100 = highest). Sorted by how much each moves this stock's score.</p>
       ${tr.map(t=>{const f=FMT[t.key]||[t.key,v=>num(v)];const helps=t.weight*(t.rank-50)>=0;
         return `<div class="trow"><div>${f[0]}</div><div><b>${f[1](t.value)}</b></div><div class="pb ${helps?"":"neg"}"><i style="width:${t.rank}%"></i></div><div class="small lb" style="text-transform:none">${helps?"helps":"hurts"} · ${esc(t.label)}</div></div>`}).join("")}</div>
-    <div class="cc wide"><h4>Radar score in past years</h4><p>What the final model scores this stock at each past date, and its price multiple over the next ${D?.settings?.horizon_years||5} years.</p>
-      <div class="vint">${s.past_scores.length?s.past_scores.map(v=>`<div class="vc"><span>July ${v.vintage}</span><b>${num(v.score,0)}</b><span>${x(v.ret)} next 5y ${v.hit?"✓":""}</span></div>`).join(""):'<p class="small">Not in the backtest (too young, or outside the gates then).</p>'}</div></div>
+    <div class="cc wide"><h4>Radar score in past years</h4><p>What the final model scores this stock at each past date, and its price multiple over the next ${D?.settings?.horizon_years||3} years.</p>
+      <div class="vint">${s.past_scores.length?s.past_scores.map(v=>`<div class="vc"><span>July ${v.vintage}</span><b>${num(v.score,0)}</b><span>${x(v.ret)} next ${D?.settings?.horizon_years||3}y ${v.hit?"✓":""}</span></div>`).join(""):'<p class="small">Not in the backtest (too young, or outside the gates then).</p>'}</div></div>
    </div>`;
   $("dr").scrollTop=0;
 }
 function closeStock(){$("ov").classList.remove("on");$("dr").classList.remove("on");document.body.style.overflow=""}
 $("dClose").onclick=closeStock;$("ov").onclick=closeStock;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeStock()});
 
-function render(){kpis();table();backtest();weights();past()}
+function ledger(){
+  const L=D.ledger||[];
+  $("ledgerBody").innerHTML=L.slice().reverse().map(r=>r.date===D.date?`<tr><td class="l">${esc(r.date)} <span class="tag t">this run</span></td><td class="l small">${esc(r.rules_hash)}</td><td>${r.picks}</td><td colspan="4" class="l small" style="text-transform:none">Tracking starts today</td></tr>`:`<tr><td class="l">${esc(r.date)}${r.date===D.date?' <span class="tag t">this run</span>':""}</td><td class="l small">${esc(r.rules_hash)}</td><td>${r.tracked}/${r.picks}</td>
+    <td>${ok(r.median_ret)?(r.median_ret>0?"+":"")+num(r.median_ret,1)+"%":"–"}</td><td>${ok(r.market_median)?(r.market_median>0?"+":"")+num(r.market_median,1)+"%":"–"}</td><td>${pc(r.share_up)}</td><td>${ok(r.best)?"+"+num(r.best,0)+"%":"–"}</td></tr>`).join("")
+    ||'<tr><td colspan="7" class="l small">The first run starts the record.</td></tr>';
+}
+function render(){document.querySelectorAll(".hz").forEach(e=>e.textContent=D.settings.horizon_years);kpis();table();backtest();weights();past();ledger()}
 document.querySelectorAll(".tabs2 .seg").forEach(b=>b.onclick=()=>{mode=b.dataset.m;limit=100;document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x===b));table()});
 $("q").oninput=()=>{if($("q").value&&mode==="top"){mode="all";document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x.dataset.m==="all"))}limit=100;table()};
 $("fCap").onchange=table;$("more").onclick=()=>{limit+=100;table()};

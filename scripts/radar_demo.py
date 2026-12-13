@@ -32,6 +32,7 @@ def _company(i, rnd):
     rec = {
         "symbol": f"RDR{i:04d}", "name": f"Radar Demo {i:04d}", "industry": "Demo / Demo",
         "pl": {"labels": labels, "sales": sales, "opm": opm, "net_profit": net,
+               "eps": [round(n / 10, 3) for n in net],
                "pbt": [round(n / 0.75, 2) for n in net], "interest": [round(s * 0.01, 2) for s in sales]},
         "bs": {"labels": labels, "equity_capital": cap, "reserves": [round(e - c, 2) for e, c in zip(eq, cap)],
                "borrowings": [round(e * (0.6 - 0.5 * q), 2) for e in eq], "total_assets": [round(e * 1.6, 2) for e in eq]},
@@ -55,11 +56,20 @@ def _company(i, rnd):
     return rec, series
 
 
-def demo_data(n=600, seed=11):
+def demo_data(n=600, seed=11, delisted_share=0.08):
+    """records, {"series", "traded"}, delisted symbols. Some weak companies stop trading
+    part-way (delisted) so the survivorship handling gets exercised."""
     rnd = random.Random(seed)
-    records, prices = {}, {}
+    records, series, traded, delisted = {}, {}, {}, set()
     for i in range(n):
         rec, ser = _company(i, rnd)
-        records[rec["symbol"]] = rec
-        prices[rec["symbol"]] = ser
-    return records, prices
+        sym = rec["symbol"]
+        if rnd.random() < delisted_share:
+            stop = f"{rnd.randint(2018, 2024)}-{rnd.randint(1, 12):02d}"
+            ser = {k: v * (0.97 ** (j // 6)) for j, (k, v) in enumerate(sorted(ser.items())) if k <= stop}
+            rec["mcap"] = None
+            delisted.add(sym)
+        records[sym] = rec
+        series[sym] = ser
+        traded[sym] = {k: round(v * 10 * rnd.uniform(0.002, 0.02), 3) for k, v in ser.items()}
+    return records, {"series": series, "traded": traded}, delisted

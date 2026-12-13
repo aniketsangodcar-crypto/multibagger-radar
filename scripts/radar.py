@@ -4,16 +4,23 @@
   python scripts/radar.py --limit 300       # quick real run
   python scripts/radar.py                   # full run (hours: refreshes every stock)
 
-1. Refresh fundamentals for the whole universe (time-boxed) and monthly prices.
-2. Backtest: for each past decision date (1 July of each vintage year) build the features
-   each stock had then, and label whether its price rose >= target_multiple within the horizon.
-3. Learn a logistic model on the training vintages, judge it on the later (unseen) vintages.
-4. Refit on every vintage and score today's stocks -> the radar list.
-Writes docs/data/radar/latest.json for docs/radar.html.
+Biases and how this handles them
+  look-ahead      only annual results for years ending by 31 March are used at a 1 July date
+  real-time test  walk-forward: each test year is scored by a model trained only on years
+                  whose outcome was already known by then (vintage + horizon <= test year)
+  survivorship    delisted / suspended BSE companies are added to the history; a company
+                  that stops trading before the outcome date counts as a miss unless its last
+                  price had already reached the target
+  dilution        past market cap = today's cap x price change / share-count growth since
+  tradability     liquidity gate on median monthly traded value before each date
+  hindsight       every run's list is frozen in a forward ledger with a hash of the rules,
+                  and tracked against the market from then on
+Writes docs/data/latest.json, docs/data/stocks/*.json and docs/data/ledger.json.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -25,27 +32,46 @@ import pandas as pd
 import yaml
 
 from common import DISCLAIMER, IST, ROOT, load_rules, setup_logging, today_ist
-from radar_features import FEATURES, features_at
-from radar_prices import latest_price, price_at
+from radar_features import FEATURES, dilution_factor, features_at
+from radar_prices import last_month, latest_price, median_traded, price_at
 
 RADAR_RULES = ROOT / "rules" / "radar_rules.yaml"
 OUT_DIR = ROOT / "docs" / "data"
 STOCK_DIR = OUT_DIR / "stocks"
+LEDGER = OUT_DIR / "ledger.json"
 
 
 def _ok(x):
     return x is not None and not (isinstance(x, float) and math.isnan(x))
 
 
-def mcap_then(rec, p_then, p_now, mcap_now):
-    """Market cap at a past date: today's cap scaled by the split-adjusted price
-    (ignores shares issued since - see dilution3)."""
+def _shift(ym, months):
+    y, m = map(int, ym.split("-"))
+    m += months
+    y += (m - 1) // 12
+    m = (m - 1) % 12 + 1
+    return f"{y:04d}-{m:02d}"
+
+
+def mcap_then(rec, year, p_then, p_now):
+    """Market cap at a past date, corrected for shares issued since."""
+    mcap_now = rec.get("mcap")
     if _ok(p_then) and _ok(p_now) and p_now > 0 and _ok(mcap_now):
-        return mcap_now * p_then / p_now
+        return mcap_now * p_then / p_now / dilution_factor(rec, year)
+    # delisted companies often have no current market cap: shares then x price then
+    from radar_features import annual_index
+    i = annual_index(rec, year)
+    pl = rec.get("pl") or {}
+    try:
+        npf, eps = pl["net_profit"][i], pl["eps"][i]
+    except (KeyError, IndexError, TypeError):
+        return None
+    if _ok(npf) and _ok(eps) and eps > 0 and npf > 0 and _ok(p_then):
+        return npf / eps * p_then
     return None
 
 
-def passes_gates(f, g) -> bool:
+def passes_gates(f, g, traded_cr) -> bool:
     if not f or not _ok(f.get("_mcap")):
         return False
     if not (g["min_mcap_cr"] <= f["_mcap"] <= g["max_mcap_cr"]):
@@ -56,52 +82,57 @@ def passes_gates(f, g) -> bool:
         return False
     if _ok(f.get("de")) and f["de"] > g["max_de"]:
         return False
+    if g.get("min_monthly_traded_cr") and not (_ok(traded_cr) and traded_cr >= g["min_monthly_traded_cr"]):
+        return False
     return True
 
 
 # ---------------------------------------------------------------- datasets
-def vintage_rows(records, prices, year, rr):
+def vintage_rows(records, P, year, rr, delisted):
     bt, g = rr["backtest"], rr["gates"]
-    t0 = f"{year}-06"
-    t_end = f"{year + bt['horizon_years']}-06"
+    t0, t_end = f"{year}-06", f"{year + bt['horizon_years']}-06"
     rows = []
     for sym, rec in records.items():
-        ser = prices.get(sym)
-        p0, pe_ = price_at(ser, t0), price_at(ser, t_end)
-        p12 = price_at(ser, f"{year - 1}-06")
-        pnow, _ = latest_price(ser)
-        f = features_at(rec, year, mcap_then(rec, p0, pnow, rec.get("mcap")), p0, p12)
-        if not passes_gates(f, g) or not _ok(pe_):
+        ser = P["series"].get(sym)
+        p0 = price_at(ser, t0, back=1)
+        if not _ok(p0):
             continue
-        f.update({"symbol": sym, "name": rec.get("name", sym), "vintage": year,
-                  "ret": pe_ / p0, "label": int(pe_ / p0 >= bt["target_multiple"]),
-                  "ret_to_now": (pnow / p0) if _ok(pnow) else None})
+        pnow, _ = latest_price(ser)
+        f = features_at(rec, year, mcap_then(rec, year, p0, pnow), p0, price_at(ser, f"{year - 1}-06"))
+        if not passes_gates(f, g, median_traded(P["traded"].get(sym), t0)):
+            continue
+        p_end = price_at(ser, t_end, back=2)
+        ended_early = False
+        if not _ok(p_end):
+            lm = last_month(ser)
+            if lm and lm < t_end:          # stopped trading before the outcome date
+                p_end, ended_early = ser[lm], True
+            else:
+                continue                    # outcome not known yet
+        ret = p_end / p0
+        f.update({"symbol": sym, "name": rec.get("name", sym), "vintage": year, "ret": ret,
+                  "label": int(ret >= bt["target_multiple"]), "ended_early": ended_early,
+                  "delisted": sym in delisted, "ret_to_now": (pnow / p0) if _ok(pnow) else None})
         rows.append(f)
     return pd.DataFrame(rows)
 
 
-def live_rows(records, prices, rr):
+def live_rows(records, P, rr, delisted):
     rows = []
     for sym, rec in records.items():
-        ser = prices.get(sym)
+        if sym in delisted:
+            continue
+        ser = P["series"].get(sym)
         pnow, ym = latest_price(ser)
-        price = rec.get("price") or pnow
-        p12 = price_at(ser, _shift(ym, -12)) if ym else None
-        f = features_at(rec, None, rec.get("mcap"), pnow, p12)
-        if not passes_gates(f, rr["gates"]):
+        if not ym:
+            continue
+        f = features_at(rec, None, rec.get("mcap"), pnow, price_at(ser, _shift(ym, -12)))
+        if not passes_gates(f, rr["gates"], median_traded(P["traded"].get(sym), _shift(ym, 1))):
             continue
         f.update({"symbol": sym, "name": rec.get("name", sym), "industry": rec.get("industry", ""),
-                  "price": price, "fy": f["_label"]})
+                  "price": rec.get("price") or pnow, "fy": f["_label"]})
         rows.append(f)
     return pd.DataFrame(rows)
-
-
-def _shift(ym, months):
-    y, m = map(int, ym.split("-"))
-    m += months
-    y += (m - 1) // 12
-    m = (m - 1) % 12 + 1
-    return f"{y:04d}-{m:02d}"
 
 
 # ---------------------------------------------------------------- model
@@ -123,23 +154,44 @@ def fit(train, cols, C):
 
 
 def score(m, df, cols):
-    X = df[[c + "_r" for c in cols]].values - 0.5
-    return m.predict_proba(X)[:, 1]
+    return m.predict_proba(df[[c + "_r" for c in cols]].values - 0.5)[:, 1]
 
 
-def evaluate(df, top_n):
-    out = []
-    for v, d in df.groupby("vintage"):
-        d = d.sort_values("score", ascending=False)
-        top = d.head(top_n)
-        out.append({"vintage": int(v), "stocks": len(d), "base_rate": round(d["label"].mean() * 100, 1),
-                    "top_hit_rate": round(top["label"].mean() * 100, 1),
-                    "top_hits": int(top["label"].sum()), "top_n": len(top),
-                    "lift": round(top["label"].mean() / d["label"].mean(), 2) if d["label"].mean() else None,
-                    "median_ret_top": round(top["ret"].median(), 2), "median_ret_all": round(d["ret"].median(), 2),
-                    "multibaggers_total": int(d["label"].sum()),
-                    "caught_share": round(top["label"].sum() / d["label"].sum() * 100, 1) if d["label"].sum() else None})
-    return out
+def evaluate_one(d, top_n, trained_on):
+    d = d.sort_values("score", ascending=False)
+    top = d.head(top_n)
+    base = d["label"].mean()
+    return {"vintage": int(d["vintage"].iloc[0]), "trained_on": trained_on, "stocks": int(len(d)),
+            "delisted_in_set": int(d["delisted"].sum()), "ended_early": int(d["ended_early"].sum()),
+            "base_rate": round(base * 100, 1), "top_hit_rate": round(top["label"].mean() * 100, 1),
+            "top_hits": int(top["label"].sum()), "top_n": int(len(top)),
+            "lift": round(top["label"].mean() / base, 2) if base else None,
+            "median_ret_top": round(float(top["ret"].median()), 2), "median_ret_all": round(float(d["ret"].median()), 2),
+            "multibaggers_total": int(d["label"].sum()),
+            "caught_share": round(top["label"].sum() / d["label"].sum() * 100, 1) if d["label"].sum() else None}
+
+
+def walk_forward(hist, cols, rr):
+    """Score each year with a model that only knew outcomes available at that time."""
+    bt = rr["backtest"]
+    h = bt["horizon_years"]
+    results, past = [], []
+    for y in sorted(hist["vintage"].unique()):
+        known = sorted(v for v in hist["vintage"].unique() if v + h <= y)
+        if len(known) < bt["min_train_vintages"]:
+            continue
+        train = hist[hist["vintage"].isin(known)]
+        if train["label"].sum() < 3 or train["label"].nunique() < 2:
+            continue
+        test = hist[hist["vintage"] == y].copy()
+        test["score"] = score(fit(train, cols, rr["model"]["regularisation_C"]), test, cols)
+        results.append(evaluate_one(test, bt["top_n"], [int(v) for v in known]))
+        top = test.sort_values("score", ascending=False).head(15)
+        past.append({"vintage": int(y), "picks": [
+            {"symbol": r.symbol, "name": r.name, "ret": round(r.ret, 2),
+             "ret_to_now": round(r.ret_to_now, 2) if _ok(r.ret_to_now) else None,
+             "hit": bool(r.label), "ended_early": bool(r.ended_early)} for r in top.itertuples()]})
+    return results, past
 
 
 def _describe(c, row):
@@ -148,12 +200,46 @@ def _describe(c, row):
 
 
 def reasons(row, coefs, cols, k=3):
-    """Traits pushing the score up (strengths) and down (watch), worded by where the stock sits."""
     contrib = {c: coefs[c] * (row[c + "_r"] - 0.5) for c in cols}
     best = sorted(contrib, key=contrib.get, reverse=True)[:k]
     weak = sorted(contrib, key=contrib.get)[:2]
     return ([_describe(c, row) for c in best if contrib[c] > 0],
             [_describe(c, row) for c in weak if contrib[c] < 0])
+
+
+# ---------------------------------------------------------------- forward ledger
+def update_ledger(date, rules_hash, radar, P, log):
+    led = json.loads(LEDGER.read_text()) if LEDGER.exists() else {"runs": []}
+    led["runs"] = [r for r in led["runs"] if r["date"] != date]
+    led["runs"].append({"date": date, "rules_hash": rules_hash,
+                        "picks": [{"symbol": r["symbol"], "name": r["name"], "price": r["price"],
+                                   "score": r["score"]} for r in radar]})
+    led["runs"].sort(key=lambda r: r["date"])
+    LEDGER.write_text(json.dumps(led, separators=(",", ":")))
+
+    # how each earlier run's picks have done since, against the whole market's median stock
+    summary = []
+    for run in led["runs"]:
+        ym = run["date"][:7]
+        rets = []
+        for p in run["picks"]:
+            ser = P["series"].get(p["symbol"])
+            then, now = price_at(ser, ym, back=1), latest_price(ser)[0]
+            if _ok(then) and _ok(now) and then > 0:
+                rets.append(now / then - 1)
+        mkt = []
+        for ser in P["series"].values():
+            then, now = price_at(ser, ym, back=1), latest_price(ser)[0]
+            if _ok(then) and _ok(now) and then > 0:
+                mkt.append(now / then - 1)
+        summary.append({"date": run["date"], "rules_hash": run["rules_hash"], "picks": len(run["picks"]),
+                        "tracked": len(rets),
+                        "median_ret": round(float(np.median(rets)) * 100, 1) if rets else None,
+                        "share_up": round(float(np.mean([x > 0 for x in rets])) * 100) if rets else None,
+                        "best": round(max(rets) * 100, 1) if rets else None,
+                        "market_median": round(float(np.median(mkt)) * 100, 1) if mkt else None})
+    log.info("Ledger: %d runs recorded", len(led["runs"]))
+    return summary
 
 
 # ---------------------------------------------------------------- main
@@ -167,14 +253,17 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     date = today_ist()
     log = setup_logging(date, "screener")
-    rr = yaml.safe_load(open(RADAR_RULES, encoding="utf-8"))
+    rules_text = RADAR_RULES.read_text(encoding="utf-8")
+    rr = yaml.safe_load(rules_text)
+    rules_hash = hashlib.sha1(rules_text.encode()).hexdigest()[:8]
     cfg = load_rules()
     t0 = time.time()
-    log.info("=== Multibagger Radar %s ===", date)
+    log.info("=== Multibagger Radar %s (rules %s) ===", date, rules_hash)
 
+    delisted = set()
     if a.demo:
         from radar_demo import demo_data
-        records, prices = demo_data()
+        records, P, delisted = demo_data()
     else:
         import data_sources as ds
         from radar_prices import fetch_prices, load_prices
@@ -182,54 +271,57 @@ def main(argv=None) -> int:
         uni = ds.fetch_universe(cfg, session)
         if a.limit:
             uni = uni.head(a.limit)
+        dl = pd.DataFrame(columns=["symbol", "name", "exchange", "isin"])
+        if rr["survivorship"]["include_delisted"]:
+            dl = ds.fetch_bse_status_list(rr["survivorship"]["bse_status_lists"], session)
+            dl = dl[~dl["isin"].isin(uni["isin"]) & ~dl["symbol"].isin(uni["symbol"])]
+            if a.limit:
+                dl = dl.head(max(a.limit // 4, 1))
+        delisted = set(dl["symbol"])
         cache = ds.load_cache()
         if not a.no_fetch:
             budget = (a.budget_min or rr["run"]["fetch_budget_minutes"]) * 60
+            share = rr["run"]["delisted_share_of_budget"] if len(dl) else 0
             cache = ds.refresh_fundamentals(uni, cache, cfg, max_fetch=-1, session=session,
                                             max_age_days=rr["run"]["refresh_older_than_days"],
-                                            deadline=time.time() + budget)
+                                            deadline=time.time() + budget * (1 - share))
+            if len(dl):   # delisted pages rarely change: fetch once, keep for a year
+                cache = ds.refresh_fundamentals(dl, cache, cfg, max_fetch=-1, session=session,
+                                                max_age_days=365, deadline=time.time() + budget * share)
             ds.save_cache(cache)
-        pdata = load_prices() if a.no_fetch else fetch_prices(uni)
-        records = {s: cache[s] for s in uni["symbol"] if s in cache and "pl" in cache[s]}
-        prices = pdata["series"]
-    log.info("Records: %d | price series: %d", len(records), len(prices))
+        both = pd.concat([uni, dl[uni.columns.intersection(dl.columns)]], ignore_index=True)
+        P = load_prices() if a.no_fetch else fetch_prices(both)
+        P.setdefault("traded", {})
+        records = {s: cache[s] for s in both["symbol"] if s in cache and "pl" in cache[s]}
+    log.info("Records: %d (delisted/suspended %d) | price series: %d", len(records),
+             len(delisted & set(records)), len(P["series"]))
 
     bt = rr["backtest"]
     cols = list(FEATURES)
-    frames = [vintage_rows(records, prices, y, rr) for y in bt["vintages"]]
-    hist = pd.concat([f for f in frames if len(f)], ignore_index=True) if any(len(f) for f in frames) else pd.DataFrame()
+    frames = [vintage_rows(records, P, y, rr, delisted) for y in bt["vintages"]]
+    frames = [f for f in frames if len(f)]
+    hist = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if hist.empty or hist["label"].sum() < 5:
-        log.error("Not enough history to backtest (%d rows, %d multibaggers)", len(hist),
-                  int(hist["label"].sum()) if len(hist) else 0)
+        log.error("Not enough history to backtest (%d rows)", len(hist))
         return 1
     coverage = {c: float(hist[c].notna().mean()) for c in cols}
     cols = [c for c in cols if coverage[c] >= rr["model"]["min_feature_coverage"]]
-    log.info("Backtest rows %d, multibaggers %d, features used %d", len(hist), int(hist["label"].sum()), len(cols))
-
     hist = rank_features(hist, cols)
-    train = hist[hist["vintage"].isin(bt["train_vintages"])]
-    test = hist[hist["vintage"].isin(bt["test_vintages"])].copy()
-    m = fit(train, cols, rr["model"]["regularisation_C"])
-    hist["score"] = score(m, hist, cols)
-    test["score"] = score(m, test, cols)
-    ev_test = evaluate(test, bt["top_n"])
-    ev_train = evaluate(hist[hist["vintage"].isin(bt["train_vintages"])], bt["top_n"])
-    for e in ev_train + ev_test:
-        log.info("  %s %d: top-%d hit %.1f%% vs base %.1f%% (lift %s)", "test " if e in ev_test else "train",
-                 e["vintage"], e["top_n"], e["top_hit_rate"], e["base_rate"], e["lift"])
+    log.info("Backtest rows %d (delisted %d, stopped early %d), hits %d, features %d", len(hist),
+             int(hist["delisted"].sum()), int(hist["ended_early"].sum()), int(hist["label"].sum()), len(cols))
 
-    # past picks, as the out-of-sample model would have ranked them
-    past = []
-    for v, d in test.groupby("vintage"):
-        d = d.sort_values("score", ascending=False).head(15)
-        past.append({"vintage": int(v), "picks": [{"symbol": r.symbol, "name": r.name, "ret": round(r.ret, 2),
-                     "ret_to_now": round(r.ret_to_now, 2) if _ok(r.ret_to_now) else None,
-                     "hit": bool(r.label)} for r in d.itertuples()]})
+    wf, past = walk_forward(hist, cols, rr)
+    for e in wf:
+        log.info("  %d (trained on %s): top-%d hit %.1f%% vs base %.1f%% (lift %s)", e["vintage"],
+                 e["trained_on"], e["top_n"], e["top_hit_rate"], e["base_rate"], e["lift"])
+    if not wf:
+        log.error("Walk-forward produced no test years")
+        return 1
 
-    # final model on all vintages -> today's radar
     final = fit(hist, cols, rr["model"]["regularisation_C"])
     coefs = dict(zip(cols, final.coef_[0]))
-    live = live_rows(records, prices, rr)
+    hist["score_final"] = score(final, hist, cols)
+    live = live_rows(records, P, rr, delisted)
     if live.empty:
         log.error("No stocks passed the gates today")
         return 1
@@ -240,8 +332,7 @@ def main(argv=None) -> int:
     live = live.sort_values("score", ascending=False)
     top = live.head(rr["output"]["radar_size"])
 
-    hist["score_final"] = score(final, hist, cols)
-    write_stock_files(live, hist, records, prices, coefs, cols, date, log)
+    write_stock_files(live, hist, records, P["series"], coefs, cols, date, log)
     everyone = []
     for _, r in live.iterrows():
         good, _w = reasons(r, coefs, cols)
@@ -249,7 +340,6 @@ def main(argv=None) -> int:
                          _r(100 / r["earn_yield"]) if _ok(r["earn_yield"]) and r["earn_yield"] > 0 else None,
                          _r(r.get("roce"), 1), _r(r.get("sales_cagr3"), 1), _r(r.get("pat_cagr3"), 1),
                          ", ".join(good)])
-
     radar = []
     for _, r in top.iterrows():
         good, weak = reasons(r, coefs, cols)
@@ -258,25 +348,27 @@ def main(argv=None) -> int:
             "score": round(float(r["score"]) * 100, 1), "percentile": round(float(r["pct"]), 1),
             "price": _r(r.get("price")), "mcap": _r(r["_mcap"], 0), "fy": r["fy"],
             "pe": _r(100 / r["earn_yield"]) if _ok(r["earn_yield"]) and r["earn_yield"] > 0 else None,
-            **{c: _r(r.get(c)) for c in FEATURES},
-            "strengths": good, "watch": weak})
+            **{c: _r(r.get(c)) for c in FEATURES}, "strengths": good, "watch": weak})
+    ledger = update_ledger(date, rules_hash, radar, P, log)
 
     payload = {
         "date": date, "generated_at": datetime.now(IST).isoformat(timespec="seconds"),
-        "demo": a.demo, "disclaimer": DISCLAIMER,
+        "demo": a.demo, "disclaimer": DISCLAIMER, "rules_hash": rules_hash,
         "settings": {"target_multiple": bt["target_multiple"], "horizon_years": bt["horizon_years"],
-                     "top_n": bt["top_n"], "train_vintages": bt["train_vintages"],
-                     "test_vintages": bt["test_vintages"], "gates": rr["gates"]},
-        "universe": {"records": len(records), "passed_gates_today": int(len(live)),
-                     "backtest_rows": int(len(hist)), "multibaggers_in_history": int(hist["label"].sum())},
-        "backtest": {"train": ev_train, "test": ev_test, "past_picks": past},
+                     "top_n": bt["top_n"], "vintages": bt["vintages"], "gates": rr["gates"]},
+        "universe": {"records": len(records), "delisted_records": len(delisted & set(records)),
+                     "passed_gates_today": int(len(live)), "backtest_rows": int(len(hist)),
+                     "backtest_delisted": int(hist["delisted"].sum()),
+                     "backtest_ended_early": int(hist["ended_early"].sum()),
+                     "multibaggers_in_history": int(hist["label"].sum())},
+        "backtest": {"test": wf, "past_picks": past},
         "weights": sorted([{"feature": c, "label": FEATURES[c][0] if w >= 0 else FEATURES[c][1],
-                            "weight": round(float(w), 3),
-                            "coverage": round(coverage[c] * 100)} for c, w in coefs.items()],
-                          key=lambda x: -abs(x["weight"])),
+                            "weight": round(float(w), 3), "coverage": round(coverage[c] * 100)}
+                           for c, w in coefs.items()], key=lambda x: -abs(x["weight"])),
         "radar": radar,
         "all": {"columns": ["symbol", "name", "score", "mcap", "pe", "roce", "sales_cagr3", "pat_cagr3", "strengths"],
                 "rows": everyone},
+        "ledger": ledger,
         "runtime_min": round((time.time() - t0) / 60, 1),
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -285,8 +377,8 @@ def main(argv=None) -> int:
     (OUT_DIR / f"{date}.json").write_text(text)
     runs = sorted({p.stem for p in OUT_DIR.glob("????-??-??.json")}, reverse=True)
     (OUT_DIR / "runs.json").write_text(json.dumps(runs[:24]))
-    log.info("Radar: %d names; out-of-sample hit rate %s; done in %.1f min", len(radar),
-             [float(e["top_hit_rate"]) for e in ev_test], payload["runtime_min"])
+    log.info("Radar: %d names; walk-forward hit rates %s; done in %.1f min", len(radar),
+             [float(e["top_hit_rate"]) for e in wf], payload["runtime_min"])
     if a.telegram:
         send_telegram(payload, log)
     return 0
@@ -301,7 +393,7 @@ def send_telegram(p, log):
     hit = sum(e["top_hit_rate"] for e in t) / len(t)
     base = sum(e["base_rate"] for e in t) / len(t)
     lines = [f"📡 <b>Multibagger Radar · {p['date']}</b>",
-             f"Scanned {p['universe']['records']:,} companies. On unseen years the top "
+             f"Scanned {p['universe']['records']:,} companies. In real-time tests the top "
              f"{p['settings']['top_n']} hit {p['settings']['target_multiple']}× in "
              f"{p['settings']['horizon_years']} yrs {hit:.0f}% of the time vs {base:.0f}% at random.", ""]
     for i, r in enumerate(p["radar"][:10], 1):

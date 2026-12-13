@@ -21,3 +21,30 @@ def test_radar_point_in_time():
 def test_radar_demo_finds_the_pattern():
     import radar
     assert radar.main(["--demo"]) == 0
+
+
+def _rec(ec, eps, npf):
+    L = ["Mar 2018", "Mar 2019", "Mar 2020", "Mar 2021"]
+    return {"pl": {"labels": L, "net_profit": npf, "eps": eps},
+            "bs": {"labels": L, "equity_capital": ec}}
+
+
+def test_dilution_factor_cases():
+    from radar_features import dilution_factor
+    # fresh issue: shares double, capital doubles -> 2x dilution
+    assert dilution_factor(_rec([10, 10, 20, 20], [5, 5, 5, 5], [50, 50, 100, 100]), 2019) == 2.0
+    # 1:2 split with unrestated EPS: capital unchanged -> no dilution
+    assert dilution_factor(_rec([10, 10, 10, 10], [5, 5, 2.5, 2.5], [50, 50, 50, 50]), 2019) == 1.0
+    # bonus with restated EPS: implied shares unchanged -> no dilution
+    assert dilution_factor(_rec([10, 10, 20, 20], [2.5, 2.5, 2.5, 2.5], [50, 50, 50, 50]), 2019) == 1.0
+
+
+def test_walk_forward_never_trains_on_unknown_outcomes():
+    import json
+    import radar
+    assert radar.main(["--demo"]) == 0
+    d = json.loads((radar.OUT_DIR / "latest.json").read_text())
+    h = d["settings"]["horizon_years"]
+    for e in d["backtest"]["test"]:
+        assert e["trained_on"] and all(v + h <= e["vintage"] for v in e["trained_on"])
+    assert d["universe"]["backtest_delisted"] > 0

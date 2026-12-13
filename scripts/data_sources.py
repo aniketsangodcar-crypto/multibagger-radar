@@ -112,6 +112,29 @@ def fetch_universe(cfg: dict, session=None) -> pd.DataFrame:
     return uni
 
 
+def fetch_bse_status_list(statuses, session=None) -> pd.DataFrame:
+    """BSE equity scrips with a given status (e.g. Delisted, Suspended), for survivorship."""
+    session = session or make_session()
+    frames = []
+    for st in statuses:
+        url = ("https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w?"
+               f"Group=&Scripcode=&industry=&segment=Equity&status={st}")
+        r = _get(session, url, headers={"Referer": "https://www.bseindia.com/"})
+        try:
+            data = r.json() if r is not None and r.ok else []
+        except ValueError:
+            data = []
+        df = pd.DataFrame({
+            "symbol": [str(d.get("SCRIP_CD", "")).strip() for d in data],
+            "name": [str(d.get("Scrip_Name", "")).strip() for d in data],
+            "exchange": "BSE", "isin": [str(d.get("ISIN_NUMBER", "")).strip() for d in data],
+            "status": st})
+        log.info("BSE %s list: %d", st, len(df))
+        frames.append(df)
+    out = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["symbol"])
+    return out[out["symbol"].astype(bool)].drop_duplicates("symbol")
+
+
 # ---------------------------------------------------------------- cache
 def load_cache() -> dict:
     if CACHE_FILE.exists():
@@ -230,6 +253,7 @@ def parse_screener_html(html: str, symbol: str) -> dict | None:
         "mcap": top.get("Market Cap"),
         "pe": top.get("Stock P/E"),
         "book_value": top.get("Book Value"),
+        "face_value": top.get("Face Value"),
         "roce_top": top.get("ROCE"),
         "roe_top": top.get("ROE"),
         "pl": {

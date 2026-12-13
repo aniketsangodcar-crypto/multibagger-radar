@@ -162,3 +162,35 @@ def features_at(rec: dict, fy_year: int | None, mcap_t0: float | None,
         if _ok(v):
             f[k] = float(np.clip(v, -1e4, 1e4))
     return f
+
+
+def dilution_factor(rec: dict, decision_year: int) -> float:
+    """How many times the share count has grown since the decision date (>= 1).
+
+    Two estimates, each fooled by something different:
+      - EPS-implied shares (net profit / EPS): rises with new issues, and with splits/bonuses
+        only if past EPS is not restated;
+      - equity share capital: rises with new issues and bonuses, not splits.
+    The smaller of the two counts only what both agree on, so a split or a bonus alone
+    is not mistaken for dilution (split-adjusted prices already handle those)."""
+    pl, bs = rec.get("pl") or {}, rec.get("bs") or {}
+    i = annual_index(rec, decision_year)
+    if i is None:
+        return 1.0
+    L = pl["labels"]
+    npf, eps = pl.get("net_profit") or [], pl.get("eps") or []
+
+    def shares(j):
+        if j < len(npf) and j < len(eps) and _ok(npf[j]) and _ok(eps[j]) and eps[j] > 0 and npf[j] > 0:
+            return npf[j] / eps[j]
+        return None
+
+    last = next((j for j in range(len(L) - 1, i, -1) if shares(j)), None)
+    r_eps = shares(last) / shares(i) if last is not None and shares(i) else None
+    ec = _map(bs.get("labels"), bs.get("equity_capital"))
+    ec_now = ec[max(ec, key=lambda l: (_year(l) or 0, MONTHS.get(l[:3], 0)))] if ec else None
+    ec_then = ec.get(L[i])
+    r_ec = ec_now / ec_then if _ok(ec_now) and _ok(ec_then) and ec_then > 0 else None
+    if r_eps is None or r_ec is None:
+        return 1.0
+    return float(min(max(min(r_eps, r_ec), 1.0), 10.0))
