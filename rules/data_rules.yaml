@@ -1,0 +1,18 @@
+# Data sources: stock universe and Screener.in fetching
+universe:
+  exchanges:
+  - NSE
+  - BSE
+  nse_series:
+  - EQ
+  - BE
+  - BZ
+  extra_file: data/universe_extra.csv
+  limit: 0
+data:
+  provider: screener
+  prefer_consolidated: true
+  throttle_seconds: 1.5
+  cache_max_age_days: 7
+  max_fetch_per_run: 900
+  use_nse_bhavcopy: true
