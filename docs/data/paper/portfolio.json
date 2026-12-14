@@ -1,0 +1,110 @@
+{
+  "name": "Radar top 10 \u00b7 2026-12-14",
+  "created": "2026-12-14",
+  "buy_date": "2026-12-14",
+  "per_stock": 100000,
+  "rules_hash": "71ce6253",
+  "radar_run": "2026-12-14",
+  "holdings": [
+    {
+      "symbol": "KANPRPLA",
+      "name": "Kanpur Plastipack Ltd",
+      "ticker": "KANPRPLA.NS",
+      "radar_score": 78.2,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "ARIES",
+      "name": "Aries Agro Ltd",
+      "ticker": "ARIES.NS",
+      "radar_score": 77.8,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "TPLPLASTEH",
+      "name": "TPL Plastech Ltd",
+      "ticker": "TPLPLASTEH.NS",
+      "radar_score": 73.6,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "NILE",
+      "name": "NILE Ltd",
+      "ticker": "NILE.NS",
+      "radar_score": 70.9,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "MGEL",
+      "name": "Mangalam Global Enterprise Ltd",
+      "ticker": "MGEL.NS",
+      "radar_score": 69.5,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "REMSONSIND",
+      "name": "Remsons Industries Ltd",
+      "ticker": "REMSONSIND.NS",
+      "radar_score": 68.9,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "FILATEX",
+      "name": "Filatex India Ltd",
+      "ticker": "FILATEX.NS",
+      "radar_score": 65.7,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "ALUFLUOR",
+      "name": "Alufluoride Ltd",
+      "ticker": "ALUFLUOR.NS",
+      "radar_score": 65.2,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "HARIOMPIPE",
+      "name": "Hariom Pipe Industries Ltd",
+      "ticker": "HARIOMPIPE.NS",
+      "radar_score": 65.0,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    },
+    {
+      "symbol": "TEAMLEASE",
+      "name": "Team Lease Services Ltd",
+      "ticker": "TEAMLEASE.NS",
+      "radar_score": 64.7,
+      "buy_price": null,
+      "qty": null,
+      "cash": null
+    }
+  ],
+  "benchmarks": {
+    "Nifty 50": {
+      "ticker": "^NSEI",
+      "buy_price": null
+    },
+    "Nifty Smallcap 250": {
+      "ticker": "NIFTYSMLCAP250.NS",
+      "buy_price": null
+    }
+  }
+}
