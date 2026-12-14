@@ -28,6 +28,11 @@ FEATURES = {  # name: (label when the stock ranks high on it, label when it rank
     "int_cover": ("Strong interest cover", "Uses debt"),
     "peg_inv": ("Growth cheap for its P/E", "Growth pricey for its P/E"),
     "mom12": ("Strong 12-month momentum", "Weak 12-month momentum"),
+    "pat_accel": ("Profit growth speeding up", "Profit growth slowing"),
+    "sales_g1": ("Fast latest-year sales growth", "Slow latest-year sales growth"),
+    "mom6": ("Strong 6-month momentum", "Weak 6-month momentum"),
+    "mom12_1": ("Strong 12-1 month momentum", "Weak 12-1 month momentum"),
+    "near_high": ("Near 12-month high", "Far below 12-month high"),
 }
 
 
@@ -70,8 +75,43 @@ def annual_index(rec: dict, decision_year: int | None):
     return ok[-1] if ok else None
 
 
+def _ym_shift(ym, months):
+    y, m = map(int, ym.split("-"))
+    m += months
+    y += (m - 1) // 12
+    m = (m - 1) % 12 + 1
+    return f"{y:04d}-{m:02d}"
+
+
+def _price(series, ym, back=2):
+    if not series or not ym:
+        return None
+    for k in range(back + 1):
+        v = series.get(_ym_shift(ym, -k))
+        if v:
+            return v
+    return None
+
+
+def price_features(series: dict | None, ym: str | None) -> dict:
+    """Momentum / relative-strength at month ym (ranks within each date make them relative)."""
+    out = {"mom6": None, "mom12_1": None, "near_high": None}
+    p0 = _price(series, ym)
+    if not p0:
+        return out
+    p6, p1, p12 = _price(series, _ym_shift(ym, -6)), _price(series, _ym_shift(ym, -1)), _price(series, _ym_shift(ym, -12))
+    if p6:
+        out["mom6"] = (p0 / p6 - 1) * 100
+    if p1 and p12:
+        out["mom12_1"] = (p1 / p12 - 1) * 100
+    last12 = [v for k in range(12) if (v := series.get(_ym_shift(ym, -k)))]
+    if last12:
+        out["near_high"] = p0 / max(last12) * 100
+    return out
+
+
 def features_at(rec: dict, fy_year: int | None, mcap_t0: float | None,
-                price_t0=None, price_12m_before=None) -> dict | None:
+                price_t0=None, price_12m_before=None, series=None, ym=None) -> dict | None:
     pl, bs, cf = rec.get("pl") or {}, rec.get("bs") or {}, rec.get("cf") or {}
     i = annual_index(rec, fy_year)
     if i is None:
@@ -156,6 +196,10 @@ def features_at(rec: dict, fy_year: int | None, mcap_t0: float | None,
     pe = 100 / f["earn_yield"] if _ok(f["earn_yield"]) and f["earn_yield"] > 0 else None
     f["peg_inv"] = f["pat_cagr3"] / pe if _ok(f["pat_cagr3"]) and _ok(pe) else None
     f["mom12"] = (price_t0 / price_12m_before - 1) * 100 if _ok(price_t0) and _ok(price_12m_before) and price_12m_before > 0 else None
+    g1 = _cagr(at(npf, i - 1), np_i, 1) if i >= 1 else None
+    f["pat_accel"] = g1 - f["pat_cagr3"] if _ok(g1) and _ok(f["pat_cagr3"]) else None
+    f["sales_g1"] = _cagr(at(sales, i - 1), sales_i, 1) if i >= 1 else None
+    f.update(price_features(series, ym))
 
     for k in FEATURES:  # tame extreme values
         v = f.get(k)

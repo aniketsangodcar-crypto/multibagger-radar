@@ -119,11 +119,20 @@ def fetch_bse_status_list(statuses, session=None) -> pd.DataFrame:
     for st in statuses:
         url = ("https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w?"
                f"Group=&Scripcode=&industry=&segment=Equity&status={st}")
-        r = _get(session, url, headers={"Referer": "https://www.bseindia.com/"})
-        try:
-            data = r.json() if r is not None and r.ok else []
-        except ValueError:
-            data = []
+        data = []
+        for attempt in range(3):
+            r = _get(session, url, headers={"Referer": "https://www.bseindia.com/",
+                                            "Origin": "https://www.bseindia.com",
+                                            "Accept": "application/json, text/plain, */*"})
+            try:
+                data = r.json() if r is not None and r.ok else []
+            except ValueError:
+                data = []
+            if data:
+                break
+            log.warning("BSE %s list attempt %d: HTTP %s, %s bytes", st,
+                        attempt + 1, getattr(r, "status_code", None), len(getattr(r, "content", b"") or b""))
+            time.sleep(10 * (attempt + 1))
         df = pd.DataFrame({
             "symbol": [str(d.get("SCRIP_CD", "")).strip() for d in data],
             "name": [str(d.get("Scrip_Name", "")).strip() for d in data],

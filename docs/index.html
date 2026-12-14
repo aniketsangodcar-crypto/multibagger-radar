@@ -133,7 +133,7 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
   <section class="hero">
     <div class="wm">×</div>
     <h1>Multibagger Radar</h1>
-    <h2>Stocks that look today the way past multibaggers looked before their run.</h2>
+    <h2>A shortlist of sound, cheap, growing companies — tested honestly against what came next.</h2>
     <p id="intro">Every 15 days the radar rebuilds what each listed company looked like at five past dates, learns which traits came before a big rise, tests that on years it never saw, and then scores every company today. Tap any stock for its full deep-dive.</p>
   </section>
 
@@ -212,7 +212,8 @@ const ini=(sym,name)=>(/^\d+$/.test(sym)?String(name).replace(/[^A-Za-z ]/g,"").
 const FMT={log_mcap:["Market cap (log₁₀ ₹Cr)",v=>num(v,2)],earn_yield:["Earnings yield",v=>pc(v,1)],pb:["Price / book",v=>num(v)],roce:["ROCE",pc],roce_chg3:["ROCE change 3y",v=>ok(v)?(v>0?"+":"")+num(v,1)+" pts":"–"],
  roe:["ROE",pc],sales_cagr3:["Sales CAGR 3y",pc],pat_cagr3:["Profit CAGR 3y",pc],sales_accel:["Growth acceleration",v=>ok(v)?(v>0?"+":"")+num(v,1)+" pts":"–"],opm:["Operating margin",pc],
  opm_chg3:["Margin change 3y",v=>ok(v)?(v>0?"+":"")+num(v,1)+" pts":"–"],de:["Debt / equity",v=>num(v,2)],cfo_pat3:["Cash from ops ÷ profit (3y)",v=>ok(v)?num(v,2)+"×":"–"],fcf_pos3:["Years of positive FCF (of 3)",v=>ok(v)?num(v*3,0):"–"],
- dilution3:["Share capital change 3y",pc],promoter:["Promoter holding",pc],asset_turn:["Asset turnover",v=>num(v,2)],int_cover:["Interest cover",v=>ok(v)?num(v,1)+"×":"–"],peg_inv:["Profit growth ÷ P/E",v=>num(v,2)],mom12:["12-month price change",pc]};
+ dilution3:["Share capital change 3y",pc],promoter:["Promoter holding",pc],asset_turn:["Asset turnover",v=>num(v,2)],int_cover:["Interest cover",v=>ok(v)?num(v,1)+"×":"–"],peg_inv:["Profit growth ÷ P/E",v=>num(v,2)],mom12:["12-month price change",pc],
+ pat_accel:["Profit growth speed-up",v=>ok(v)?(v>0?"+":"")+num(v,0)+" pts":"–"],sales_g1:["Latest-year sales growth",pc],mom6:["6-month price change",pc],mom12_1:["12-1 month price change",pc],near_high:["Price vs 12-month high",v=>pc(v,0)]};
 
 async function get(f){const r=await fetch("data/"+f+"?t="+Date.now());return r.ok?r.json():null}
 async function load(f){
@@ -228,7 +229,7 @@ function kpis(){
   const t=D.backtest.test,avg=k=>t.reduce((s,e)=>s+(e[k]||0),0)/t.length,hit=avg("top_hit_rate"),base=avg("base_rate");
   $("kpis").innerHTML=[["Companies scanned",num(D.universe.records,0),`incl. ${num(D.universe.delisted_records||0,0)} delisted · ${num(D.universe.passed_gates_today,0)} pass the gates today`],
     ["Real-time hit rate",pc(hit)+` <small>top ${D.settings.top_n}</small>`,`${goal()} · ${t.map(e=>e.vintage).join(", ")}, each judged only on what was known then`],
-    ["Random pick",pc(avg("base_rate_all")||base),`any tradeable stock · ${pc(base)} among quality stocks`],["Lift",x((avg("base_rate_all")||base)?hit/(avg("base_rate_all")||base):null),"Top picks vs a random stock"]]
+    ["Random pick",pc(avg("base_rate_all")||base),`any tradeable stock · ${pc(base)} among quality stocks`],["Lift",x((avg("base_rate_all")||base)?hit/(avg("base_rate_all")||base):null),`Lost half or more: picks ${pc(avg("blowup_top"))} · quality ${pc(avg("blowup_quality"))} · all ${pc(avg("blowup_all"))}`]]
    .map(([a,b,c])=>`<div class="kpi"><div class="t">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
 }
 function rowsNow(){
@@ -254,7 +255,7 @@ function backtest(){
   $("btMeta").textContent=`Walk-forward: each year is picked by a model trained only on years whose ${D.settings.horizon_years}-year outcome was already known then. ${num(D.universe.backtest_rows,0)} stock-years, incl. ${num(D.universe.backtest_delisted||0,0)} from delisted companies and ${num(D.universe.backtest_ended_early||0,0)} that stopped trading (counted as misses unless already ${D.settings.target_multiple}×). Bars: radar top ${D.settings.top_n} · random quality stock · random tradeable stock. Winner = ${goal()}.`;
   $("vintages").innerHTML=all.map(e=>`<div class="vrow"><div><b>${e.vintage}</b><div class="small" style="text-transform:none">learned from ${e.trained_on[0]}${e.trained_on.length>1?"–"+e.trained_on[e.trained_on.length-1]:""}</div></div>
     <div class="bars"><div class="hb"><i style="width:${e.top_hit_rate/mx*100}%;background:var(--green)"></i></div><div class="hb"><i style="width:${e.base_rate/mx*100}%;background:#a9d3c1"></i></div><div class="hb"><i style="width:${(e.base_rate_all??0)/mx*100}%;background:var(--line-2)"></i></div></div>
-    <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> · ${pc(e.base_rate)} · ${pc(e.base_rate_all)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} vs ${x(e.median_ret_all)}</div></div></div>`).join("");
+    <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> · ${pc(e.base_rate)} · ${pc(e.base_rate_all)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} · ${x(e.median_ret_all)} · ${x(e.median_ret_market)}</div><div class="small">lost half: ${pc(e.blowup_top)} · ${pc(e.blowup_quality)} · ${pc(e.blowup_all)}</div></div></div>`).join("");
 }
 function goal(){const s=D.settings;return s.label_mode==="relative"?`≥${s.relative_multiple}× the median stock and ≥${s.absolute_floor}× in ${s.horizon_years} yrs`:`${s.target_multiple}× in ${s.horizon_years} yrs`}
 function diag(){

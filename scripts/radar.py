@@ -116,7 +116,8 @@ def vintage_rows(records, P, year, rr, delisted):
         if not _ok(p0):
             continue
         pnow, _ = latest_price(ser)
-        f = features_at(rec, year, mcap_then(rec, year, p0, pnow), p0, price_at(ser, f"{year - 1}-06"))
+        f = features_at(rec, year, mcap_then(rec, year, p0, pnow), p0, price_at(ser, f"{year - 1}-06"),
+                        series=ser, ym=t0)
         if not passes_gates(f, g, median_traded(P["traded"].get(sym), t0)):
             continue
         p_end = price_at(ser, t_end, back=2)
@@ -144,7 +145,7 @@ def live_rows(records, P, rr, delisted):
         pnow, ym = latest_price(ser)
         if not ym:
             continue
-        f = features_at(rec, None, rec.get("mcap"), pnow, price_at(ser, _shift(ym, -12)))
+        f = features_at(rec, None, rec.get("mcap"), pnow, price_at(ser, _shift(ym, -12)), series=ser, ym=ym)
         if not passes_gates(f, rr["gates"], median_traded(P["traded"].get(sym), _shift(ym, 1))):
             continue
         if not quality_ok(f, rr["quality"]):
@@ -261,6 +262,8 @@ def evaluate_one(d, top_n, trained_on):
             "lift": round(top["label"].mean() / base, 2) if base else None,
             "median_ret_top": round(float(top["ret"].median()), 2), "median_ret_all": round(float(d["ret"].median()), 2),
             "multibaggers_total": int(d["label"].sum()),
+            "blowup_top": round(float((top["ret"] < 0.5).mean()) * 100, 1),
+            "blowup_quality": round(float((d["ret"] < 0.5).mean()) * 100, 1),
             "caught_share": round(top["label"].sum() / d["label"].sum() * 100, 1) if d["label"].sum() else None}
 
 
@@ -400,6 +403,8 @@ def main(argv=None) -> int:
     hist = add_labels(hist, bt)                     # judged against ALL gated stocks of the year
     gated_rows = len(hist)
     base_all = (hist.groupby("vintage")["label"].mean() * 100).round(1).to_dict()
+    blow_all = (hist.groupby("vintage")["ret"].apply(lambda r: (r < 0.5).mean()) * 100).round(1).to_dict()
+    med_all = hist.groupby("vintage")["ret"].median().round(2).to_dict()
     hist = hist[hist["quality"]].reset_index(drop=True)
     log.info("Quality gate: %d of %d stock-years kept", len(hist), gated_rows)
     if hist.empty or hist["label"].sum() < 5:
@@ -418,10 +423,12 @@ def main(argv=None) -> int:
     wf, past = walk_forward(hist, cols, rr)
     for e in wf:
         e["base_rate_all"] = base_all.get(e["vintage"])   # random pick from ALL gated stocks
+        e["blowup_all"] = blow_all.get(e["vintage"])        # share that lost half or more
+        e["median_ret_market"] = med_all.get(e["vintage"])
     for e in wf:
-        log.info("  %d (trained on %s): top-%d hit %.1f%% | quality stocks %.1f%% | all stocks %s%% (lift %s)",
-                 e["vintage"], e["trained_on"], e["top_n"], e["top_hit_rate"], e["base_rate"],
-                 e.get("base_rate_all"), e["lift"])
+        log.info("  %d (trained on %s): hit top %.1f%% | quality %.1f%% | all %s%% || lost half: top %s%% | quality %s%% | all %s%%",
+                 e["vintage"], e["trained_on"], e["top_hit_rate"], e["base_rate"], e.get("base_rate_all"),
+                 e["blowup_top"], e["blowup_quality"], e.get("blowup_all"))
     if not wf:
         log.error("Walk-forward produced no test years")
         return 1

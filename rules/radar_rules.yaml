@@ -75,6 +75,11 @@ model:
     int_cover: 1
     peg_inv: 1
     mom12: 1
+    pat_accel: 1
+    sales_g1: 1
+    mom6: 1
+    mom12_1: 1
+    near_high: 1
 
 output:
   radar_size: 50
