@@ -116,9 +116,15 @@
       "name": "Alufluoride Ltd",
       "ticker": "ALUFLUOR.NS",
       "radar_score": 65.2,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 655.2,
+      "qty": 152,
+      "cash": 409.6,
+      "bought_on": "2026-12-14",
+      "last_price": 655.2,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "HARIOMPIPE",
@@ -163,7 +169,7 @@
       "bought_on": "2026-12-14"
     }
   },
-  "updated": "2026-12-14T15:53:13+05:30",
+  "updated": "2026-12-14T15:54:16+05:30",
   "invested": 1000000,
   "value": 1000000.01
 }
