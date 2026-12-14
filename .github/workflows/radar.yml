@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: radar
@@ -83,3 +84,10 @@ jobs:
           git commit -m "Multibagger Radar $(TZ=Asia/Kolkata date +%F)"
           git pull --rebase --autostash
           git push
+
+      - name: Republish the site
+        # Pages does not rebuild for commits made with the workflow token, so ask for a build
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request failed"
