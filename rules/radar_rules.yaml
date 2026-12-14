@@ -41,6 +41,7 @@ quality:                          # a multibagger candidate must already be a de
   max_de: 1.0
   min_promoter: 30                # %, where known
   max_dilution3: 30               # %, share capital growth over 3 years
+  soft: [promoter, dilution3]     # these two are penalties, not vetoes: many past winners diluted
 
 survivorship:
   include_delisted: true          # bring delisted/suspended BSE companies into the history
@@ -49,7 +50,14 @@ survivorship:
   # unless its last traded price had already reached the target
 
 model:
-  mode: signed                    # signed = each trait may only count in its sensible direction
+  mode: factor                    # factor = fixed equal-weight groups of well-evidenced traits (nothing learned)
+  compare_with: signed            # also run the old learned model in the backtest, for comparison
+  soft_flag_penalty: 0.05         # score points off per soft flag (low promoter stake, heavy dilution)
+  groups:                         # each group counts equally; traits inside a group count equally
+    momentum: [near_high, mom6, mom12_1]     # strongest Indian evidence (IIMA factor data, 52-week-high studies)
+    value: [earn_yield, peg_inv]             # cheap at entry (PEG < 1 alpha, HML positive in India)
+    size: [log_mcap]                         # small - only helps inside the quality gate
+    efficiency: [asset_turn, cfo_pat3]       # sales per rupee of assets, cash-backed profit
   prior_share: 0.5                # blend: half equal-weight prior, half learned from the past
   regularisation_C: 0.5           # only used by mode: logistic
   min_feature_coverage: 0.6

@@ -102,7 +102,20 @@ def quality_ok(f, q) -> bool:
     return (need("roce", q["min_roce"]) and need("roe", q["min_roe"])
             and need("sales_cagr3", q["min_sales_cagr3"]) and need("pat_cagr3", q["min_pat_cagr3"])
             and need("cfo_pat3", q["min_cfo_pat3"]) and if_known("de", hi=q["max_de"])
-            and if_known("promoter", q["min_promoter"]) and if_known("dilution3", hi=q["max_dilution3"]))
+            and ("promoter" in q.get("soft", []) or if_known("promoter", q["min_promoter"]))
+            and ("dilution3" in q.get("soft", []) or if_known("dilution3", hi=q["max_dilution3"])))
+
+
+def soft_flags(f, q) -> int:
+    """Soft checks: count of warnings (low promoter stake, heavy dilution) - a penalty, not a veto."""
+    n = 0
+    for k in q.get("soft", []):
+        v = f.get(k)
+        if k == "promoter" and _ok(v) and v < q["min_promoter"]:
+            n += 1
+        if k == "dilution3" and _ok(v) and v > q["max_dilution3"]:
+            n += 1
+    return n
 
 
 # ---------------------------------------------------------------- datasets
@@ -130,7 +143,8 @@ def vintage_rows(records, P, year, rr, delisted):
                 continue                    # outcome not known yet
         ret = p_end / p0
         f.update({"symbol": sym, "name": rec.get("name", sym), "vintage": year, "ret": ret,
-                  "quality": quality_ok(f, rr["quality"]), "ended_early": ended_early,
+                  "quality": quality_ok(f, rr["quality"]),
+                  "soft_flags": soft_flags(f, rr["quality"]), "ended_early": ended_early,
                   "delisted": sym in delisted, "ret_to_now": (pnow / p0) if _ok(pnow) else None})
         rows.append(f)
     return pd.DataFrame(rows)
@@ -151,7 +165,7 @@ def live_rows(records, P, rr, delisted):
         if not quality_ok(f, rr["quality"]):
             continue
         f.update({"symbol": sym, "name": rec.get("name", sym), "industry": rec.get("industry", ""),
-                  "price": rec.get("price") or pnow, "fy": f["_label"]})
+                  "price": rec.get("price") or pnow, "fy": f["_label"], "soft_flags": soft_flags(f, rr["quality"])})
         rows.append(f)
     return pd.DataFrame(rows)
 
@@ -192,6 +206,24 @@ class SignedModel:
         self.weights = weights
 
 
+class FactorModel:
+    """Fixed, equal-weight factor groups - nothing learned, so nothing to overfit.
+    Score = average of the group scores (each group = average of its traits' percentile
+    ranks in their stated direction), minus a penalty per soft flag."""
+
+    def __init__(self, groups, signs, cols, penalty):
+        self.cols, self.penalty, self.groups = cols, penalty, {}
+        w = {c: 0.0 for c in cols}
+        live = {g: [c for c in cs if c in cols] for g, cs in groups.items()}
+        live = {g: cs for g, cs in live.items() if cs}
+        for g, cs in live.items():
+            for c in cs:
+                w[c] += 1 / len(live) / len(cs)
+                self.groups[c] = g
+        self.weights = w
+        self.coef_ = np.array([[w[c] * signs.get(c, 1) for c in cols]])
+
+
 def trait_edge(df, c, sign=1):
     """Average over years of: hit rate in best fifth minus hit rate in worst fifth
     (by the trait in its stated direction), as a share of that year's base rate."""
@@ -218,6 +250,8 @@ def fit(train, cols, rr):
         lr.fit(X, train["label"].values)
         return lr
     signs = {c: m["directions"].get(c, 1) for c in cols}
+    if m.get("mode") == "factor":
+        return FactorModel(m["groups"], signs, cols, m.get("soft_flag_penalty", 0.05))
     learned = {c: max(0.0, trait_edge(train, c, signs[c])) for c in cols}
     # only traits that worked in the training years take part; the prior spreads evenly over them
     useful = [c for c in cols if learned[c] > 0] or cols
@@ -231,6 +265,9 @@ def fit(train, cols, rr):
 
 def score(m, df, cols):
     X = df[[c + "_r" for c in cols]].values - 0.5
+    if isinstance(m, FactorModel):
+        flags = df["soft_flags"].fillna(0).values if "soft_flags" in df else 0
+        return X @ m.coef_[0] + 0.5 - m.penalty * flags
     if isinstance(m, SignedModel):
         return X @ m.coef_[0] + 0.5        # 0..1, 0.5 = average on every trait
     return m.predict_proba(X)[:, 1]
@@ -251,10 +288,25 @@ def diagnostics(hist, cols, rr):
     return sorted(out, key=lambda x: -(x["edge_avg"] or -1e9))
 
 
-def evaluate_one(d, top_n, trained_on):
+def _cagr(x, years):
+    return round((float(x) ** (1 / years) - 1) * 100, 1) if _ok(x) and x > 0 else None
+
+
+def evaluate_one(d, top_n, trained_on, years=3):
     d = d.sort_values("score", ascending=False)
     top = d.head(top_n)
     base = d["label"].mean()
+    rng = np.random.default_rng(int(d["vintage"].iloc[0]))
+    boot = [d.sample(len(top), replace=False, random_state=int(rng.integers(1e9)))["label"].mean() for _ in range(500)]
+    ew_top, ew_all = float(top["ret"].mean()), float(d["ret"].mean())
+    extra = {"ew_ret_top": round(ew_top, 2), "ew_ret_quality": round(ew_all, 2),
+             "cagr_top": _cagr(ew_top, years), "cagr_quality": _cagr(ew_all, years),
+             "alpha_cagr": (round(_cagr(ew_top, years) - _cagr(ew_all, years), 1)
+                            if _cagr(ew_top, years) is not None and _cagr(ew_all, years) is not None else None),
+             "rank_ic": round(float(d["score"].rank().corr(d["ret"].rank())), 3),
+             # hit rate a random pick of the same size gets 90% of the time (5th..95th pct)
+             "random_hit_lo": round(float(np.percentile(boot, 5)) * 100, 1),
+             "random_hit_hi": round(float(np.percentile(boot, 95)) * 100, 1)}
     return {"vintage": int(d["vintage"].iloc[0]), "trained_on": trained_on, "stocks": int(len(d)),
             "delisted_in_set": int(d["delisted"].sum()), "ended_early": int(d["ended_early"].sum()),
             "base_rate": round(base * 100, 1), "top_hit_rate": round(top["label"].mean() * 100, 1),
@@ -264,7 +316,8 @@ def evaluate_one(d, top_n, trained_on):
             "multibaggers_total": int(d["label"].sum()),
             "blowup_top": round(float((top["ret"] < 0.5).mean()) * 100, 1),
             "blowup_quality": round(float((d["ret"] < 0.5).mean()) * 100, 1),
-            "caught_share": round(top["label"].sum() / d["label"].sum() * 100, 1) if d["label"].sum() else None}
+            "caught_share": round(top["label"].sum() / d["label"].sum() * 100, 1) if d["label"].sum() else None,
+            **extra}
 
 
 def walk_forward(hist, cols, rr):
@@ -274,14 +327,16 @@ def walk_forward(hist, cols, rr):
     results, past = [], []
     for y in sorted(hist["vintage"].unique()):
         known = sorted(v for v in hist["vintage"].unique() if v + h <= y)
-        if len(known) < bt["min_train_vintages"]:
-            continue
         train = hist[hist["vintage"].isin(known)]
-        if train["label"].sum() < 3 or train["label"].nunique() < 2:
-            continue
+        if rr["model"].get("mode") != "factor":
+            if len(known) < bt["min_train_vintages"]:
+                continue
+            if train["label"].sum() < 3 or train["label"].nunique() < 2:
+                continue
         test = hist[hist["vintage"] == y].copy()
         test["score"] = score(fit(train, cols, rr), test, cols)
-        results.append(evaluate_one(test, bt["top_n"], [int(v) for v in known]))
+        results.append(evaluate_one(test, bt["top_n"], [int(v) for v in known] if rr["model"].get("mode") != "factor" else [],
+                                    bt["horizon_years"]))
         top = test.sort_values("score", ascending=False).head(15)
         past.append({"vintage": int(y), "picks": [
             {"symbol": r.symbol, "name": r.name, "ret": round(r.ret, 2),
@@ -405,6 +460,7 @@ def main(argv=None) -> int:
     base_all = (hist.groupby("vintage")["label"].mean() * 100).round(1).to_dict()
     blow_all = (hist.groupby("vintage")["ret"].apply(lambda r: (r < 0.5).mean()) * 100).round(1).to_dict()
     med_all = hist.groupby("vintage")["ret"].median().round(2).to_dict()
+    ew_all = hist.groupby("vintage")["ret"].mean().to_dict()
     hist = hist[hist["quality"]].reset_index(drop=True)
     log.info("Quality gate: %d of %d stock-years kept", len(hist), gated_rows)
     if hist.empty or hist["label"].sum() < 5:
@@ -425,7 +481,20 @@ def main(argv=None) -> int:
         e["base_rate_all"] = base_all.get(e["vintage"])   # random pick from ALL gated stocks
         e["blowup_all"] = blow_all.get(e["vintage"])        # share that lost half or more
         e["median_ret_market"] = med_all.get(e["vintage"])
+        e["cagr_market"] = _cagr(ew_all.get(e["vintage"]), bt["horizon_years"])
+    compare = []
+    if rr["model"].get("compare_with"):
+        import copy
+        alt = copy.deepcopy(rr)
+        alt["model"]["mode"] = rr["model"]["compare_with"]
+        wf_alt, _ = walk_forward(hist, cols, alt)
+        compare = [{k: e[k] for k in ("vintage", "top_hit_rate", "lift", "cagr_top", "alpha_cagr", "rank_ic", "blowup_top")}
+                   for e in wf_alt]
+        log.info("Old learned model for comparison: %s", [(e["vintage"], e["lift"], e["alpha_cagr"]) for e in compare])
     for e in wf:
+        log.info("  %d: CAGR top %s%% vs quality %s%% vs all %s%% | IC %s | hit %s%% (random %s-%s%%)", e["vintage"],
+                 e["cagr_top"], e["cagr_quality"], e.get("cagr_market"), e["rank_ic"], e["top_hit_rate"],
+                 e["random_hit_lo"], e["random_hit_hi"])
         log.info("  %d (trained on %s): hit top %.1f%% | quality %.1f%% | all %s%% || lost half: top %s%% | quality %s%% | all %s%%",
                  e["vintage"], e["trained_on"], e["top_hit_rate"], e["base_rate"], e.get("base_rate_all"),
                  e["blowup_top"], e["blowup_quality"], e.get("blowup_all"))
@@ -463,7 +532,8 @@ def main(argv=None) -> int:
             "score": round(float(r["score"]) * 100, 1), "percentile": round(float(r["pct"]), 1),
             "price": _r(r.get("price")), "mcap": _r(r["_mcap"], 0), "fy": r["fy"],
             "pe": _r(100 / r["earn_yield"]) if _ok(r["earn_yield"]) and r["earn_yield"] > 0 else None,
-            **{c: _r(r.get(c)) for c in FEATURES}, "strengths": good, "watch": weak})
+            **{c: _r(r.get(c)) for c in FEATURES}, "strengths": good, "watch": weak,
+            "soft_flags": int(r.get("soft_flags") or 0)})
     ledger = update_ledger(date, rules_hash, radar, P, log)
 
     payload = {
@@ -479,7 +549,8 @@ def main(argv=None) -> int:
                      "backtest_ended_early": int(hist["ended_early"].sum()),
                      "backtest_before_quality": int(gated_rows),
                      "multibaggers_in_history": int(hist["label"].sum())},
-        "backtest": {"test": wf, "past_picks": past},
+        "backtest": {"test": wf, "past_picks": past, "compare": compare,
+                     "model": rr["model"].get("mode"), "groups": rr["model"].get("groups")},
         "diagnostics": diag, "quality": rr["quality"],
         "weights": sorted([{"feature": c, "label": FEATURES[c][0] if w >= 0 else FEATURES[c][1],
                             "weight": round(float(w), 3), "coverage": round(coverage[c] * 100)}

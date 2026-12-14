@@ -163,13 +163,13 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
       <div id="vintages"></div>
     </section>
     <section class="panel">
-      <div class="ph"><h3>⚖️ What the model learned</h3><p>Traits that came before multibaggers, strongest first. Longer bar = more weight in the score.</p></div>
+      <div class="ph"><h3 id="wTitle">⚖️ What the score uses</h3><p id="wSub">Traits in the score, biggest weight first. Longer bar = more weight.</p></div>
       <div id="weights" style="padding:8px 0 12px"></div>
     </section>
   </div>
 
   <section class="panel" id="diagPanel">
-    <div class="ph"><h3>🔬 Does each trait work on its own?</h3><p>Among quality stocks: how many more winners the best fifth on each trait produced than the worst fifth, as a share of that year's hit rate. Green = the sensible direction worked that year. Only traits that worked get learned weight.</p></div>
+    <div class="ph"><h3>🔬 Does each trait work on its own?</h3><p>Among quality stocks: how many more winners the best fifth on each trait produced than the worst fifth, as a share of that year's hit rate. Green = the sensible direction worked that year. The score now uses fixed factor groups; this table is a health check, not the weights.</p></div>
     <div class="tw"><table><thead><tr id="diagHead"></tr></thead><tbody id="diagBody"></tbody></table></div>
   </section>
 
@@ -234,10 +234,12 @@ async function load(f){
   render();
 }
 function kpis(){
-  const t=D.backtest.test,avg=k=>t.reduce((s,e)=>s+(e[k]||0),0)/t.length,hit=avg("top_hit_rate"),base=avg("base_rate");
+  const t=D.backtest.test,avg=k=>{const v=t.map(e=>e[k]).filter(ok);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null},hit=avg("top_hit_rate"),base=avg("base_rate");
+  const sg=v=>ok(v)?(v>=0?"+":"")+num(v,1)+" pts":"–",pos=t.filter(e=>(e.alpha_cagr||0)>0).length;
   $("kpis").innerHTML=[["Companies scanned",num(D.universe.records,0),`incl. ${num(D.universe.delisted_records||0,0)} delisted · ${num(D.universe.passed_gates_today,0)} pass the gates today`],
-    ["Real-time hit rate",pc(hit)+` <small>top ${D.settings.top_n}</small>`,`${goal()} · ${t.map(e=>e.vintage).join(", ")}, each judged only on what was known then`],
-    ["Random pick",pc(avg("base_rate_all")||base),`any tradeable stock · ${pc(base)} among quality stocks`],["Lift",x((avg("base_rate_all")||base)?hit/(avg("base_rate_all")||base):null),`Lost half or more: picks ${pc(avg("blowup_top"))} · quality ${pc(avg("blowup_quality"))} · all ${pc(avg("blowup_all"))}`]]
+    ["Picks' yearly return",pc(avg("cagr_top"))+` <small>top ${D.settings.top_n}</small>`,`equal-weight, ${D.settings.horizon_years}-yr hold · quality stocks ${pc(avg("cagr_quality"))} · all tradeable ${pc(avg("cagr_market"))}`],
+    ["Edge over quality stocks",sg(avg("alpha_cagr"))+` <small>a year</small>`,`ahead in ${pos} of ${t.length} test years · rank IC ${ok(avg("rank_ic"))?num(avg("rank_ic"),2):"–"} (0 = no skill)`],
+    ["Multibagger hit rate",pc(hit),`random quality pick ${pc(base)} (90% of random sets: ${pc(avg("random_hit_lo"))}–${pc(avg("random_hit_hi"))}) · lost half: picks ${pc(avg("blowup_top"))} vs all ${pc(avg("blowup_all"))}`]]
    .map(([a,b,c])=>`<div class="kpi"><div class="t">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
 }
 function rowsNow(){
@@ -260,10 +262,14 @@ function table(){
 }
 function backtest(){
   const all=D.backtest.test,mx=Math.max(...all.map(e=>e.top_hit_rate),1);
-  $("btMeta").textContent=`Walk-forward: each year is picked by a model trained only on years whose ${D.settings.horizon_years}-year outcome was already known then. ${num(D.universe.backtest_rows,0)} stock-years, incl. ${num(D.universe.backtest_delisted||0,0)} from delisted companies and ${num(D.universe.backtest_ended_early||0,0)} that stopped trading (counted as misses unless already ${D.settings.target_multiple}×). Bars: radar top ${D.settings.top_n} · random quality stock · random tradeable stock. Winner = ${goal()}.`;
-  $("vintages").innerHTML=all.map(e=>`<div class="vrow"><div><b>${e.vintage}</b><div class="small" style="text-transform:none">learned from ${e.trained_on[0]}${e.trained_on.length>1?"–"+e.trained_on[e.trained_on.length-1]:""}</div></div>
+  $("btMeta").textContent=`${D.backtest.model==="factor"?"Each year is scored with fixed, equal-weight factor groups (momentum, value, size, efficiency) using only data public on 1 July — nothing is learned from outcomes.":`Walk-forward: each year is picked by a model trained only on years whose ${D.settings.horizon_years}-year outcome was already known then.`} ${num(D.universe.backtest_rows,0)} stock-years, incl. ${num(D.universe.backtest_delisted||0,0)} from delisted companies and ${num(D.universe.backtest_ended_early||0,0)} that stopped trading (counted as misses unless already ${D.settings.target_multiple}×). Bars: radar top ${D.settings.top_n} · random quality stock · random tradeable stock. Winner = ${goal()}.`;
+  $("vintages").innerHTML=all.map(e=>`<div class="vrow"><div><b>${e.vintage}</b><div class="small" style="text-transform:none">${e.trained_on.length?"learned from "+e.trained_on[0]+(e.trained_on.length>1?"–"+e.trained_on[e.trained_on.length-1]:""):"fixed factors"}</div></div>
     <div class="bars"><div class="hb"><i style="width:${e.top_hit_rate/mx*100}%;background:var(--green)"></i></div><div class="hb"><i style="width:${e.base_rate/mx*100}%;background:#a9d3c1"></i></div><div class="hb"><i style="width:${(e.base_rate_all??0)/mx*100}%;background:var(--line-2)"></i></div></div>
-    <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> · ${pc(e.base_rate)} · ${pc(e.base_rate_all)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} · ${x(e.median_ret_all)} · ${x(e.median_ret_market)}</div><div class="small">lost half: ${pc(e.blowup_top)} · ${pc(e.blowup_quality)} · ${pc(e.blowup_all)}</div></div></div>`).join("");
+    <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> · ${pc(e.base_rate)} · ${pc(e.base_rate_all)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} · ${x(e.median_ret_all)} · ${x(e.median_ret_market)}</div><div class="small">lost half: ${pc(e.blowup_top)} · ${pc(e.blowup_quality)} · ${pc(e.blowup_all)}</div>${ok(e.cagr_top)?`<div class="small">a year: <b style="color:var(--ink)">${pc(e.cagr_top)}</b> · ${pc(e.cagr_quality)} · ${pc(e.cagr_market)} · IC ${num(e.rank_ic,2)} · random hit ${pc(e.random_hit_lo)}–${pc(e.random_hit_hi)}</div>`:""}</div></div>`).join("");
+  const C2=D.backtest.compare||[];
+  if(C2.length){const by=Object.fromEntries(all.map(e=>[e.vintage,e]));
+    $("vintages").innerHTML+=`<div style="padding:14px 18px 4px"><b>New fixed-factor score vs old learned score</b><div class="small" style="text-transform:none">Same stocks, same years. Edge = picks' yearly return minus the average quality stock's.</div></div>
+    <div class="tw"><table><thead><tr><th class="l">Year</th><th>Edge · new</th><th>Edge · old</th><th>Hit · new</th><th>Hit · old</th><th>IC · new</th><th>IC · old</th></tr></thead><tbody>${C2.map(o=>{const n=by[o.vintage]||{};return `<tr><td class="l">${o.vintage}</td><td>${num(n.alpha_cagr,1)}</td><td>${num(o.alpha_cagr,1)}</td><td>${pc(n.top_hit_rate)}</td><td>${pc(o.top_hit_rate)}</td><td>${num(n.rank_ic,2)}</td><td>${num(o.rank_ic,2)}</td></tr>`}).join("")}</tbody></table></div>`}
 }
 function goal(){const s=D.settings;return s.label_mode==="relative"?`≥${s.relative_multiple}× the median stock and ≥${s.absolute_floor}× in ${s.horizon_years} yrs`:`${s.target_multiple}× in ${s.horizon_years} yrs`}
 function diag(){

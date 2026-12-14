@@ -46,5 +46,25 @@ def test_walk_forward_never_trains_on_unknown_outcomes():
     d = json.loads((radar.OUT_DIR / "latest.json").read_text())
     h = d["settings"]["horizon_years"]
     for e in d["backtest"]["test"]:
-        assert e["trained_on"] and all(v + h <= e["vintage"] for v in e["trained_on"])
+        # the factor model learns nothing; the learned model may only use finished years
+        assert (e["trained_on"] or d["backtest"]["model"] == "factor") and \
+            all(v + h <= e["vintage"] for v in e["trained_on"])
+        assert e["random_hit_lo"] <= e["random_hit_hi"] and -1 <= e["rank_ic"] <= 1
+    assert d["backtest"]["compare"], "old learned model should be run alongside for comparison"
     assert d["universe"]["backtest_delisted"] > 0
+
+
+def test_soft_flags_penalise_but_do_not_veto():
+    import radar
+    q = {"min_roce": 15, "min_roe": 12, "min_sales_cagr3": 8, "min_pat_cagr3": 0, "min_cfo_pat3": 0.5,
+         "max_de": 1, "min_promoter": 30, "max_dilution3": 30, "soft": ["promoter", "dilution3"]}
+    f = {"roce": 20, "roe": 18, "sales_cagr3": 15, "pat_cagr3": 10, "cfo_pat3": 0.9, "de": 0.2,
+         "promoter": 20, "dilution3": 50}
+    assert radar.quality_ok(f, q) and radar.soft_flags(f, q) == 2
+    assert not radar.quality_ok(f, {**q, "soft": []})
+
+
+def test_factor_groups_weigh_equally():
+    import radar
+    m = radar.FactorModel({"a": ["x", "y"], "b": ["z"]}, {"x": 1, "y": 1, "z": -1}, ["x", "y", "z"], 0.05)
+    assert m.weights == {"x": 0.25, "y": 0.25, "z": 0.5} and m.coef_[0][2] == -0.5
