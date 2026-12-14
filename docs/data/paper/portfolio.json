@@ -11,63 +11,105 @@
       "name": "Kanpur Plastipack Ltd",
       "ticker": "KANPRPLA.NS",
       "radar_score": 78.2,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 217.05,
+      "qty": 460,
+      "cash": 157.0,
+      "bought_on": "2026-12-14",
+      "last_price": 217.05,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "ARIES",
       "name": "Aries Agro Ltd",
       "ticker": "ARIES.NS",
       "radar_score": 77.8,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 529.85,
+      "qty": 188,
+      "cash": 388.2,
+      "bought_on": "2026-12-14",
+      "last_price": 529.85,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "TPLPLASTEH",
       "name": "TPL Plastech Ltd",
       "ticker": "TPLPLASTEH.NS",
       "radar_score": 73.6,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 80.15,
+      "qty": 1247,
+      "cash": 52.95,
+      "bought_on": "2026-12-14",
+      "last_price": 80.15,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "NILE",
       "name": "NILE Ltd",
       "ticker": "NILE.NS",
       "radar_score": 70.9,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 1129.8,
+      "qty": 88,
+      "cash": 577.6,
+      "bought_on": "2026-12-14",
+      "last_price": 1129.8,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "MGEL",
       "name": "Mangalam Global Enterprise Ltd",
       "ticker": "MGEL.NS",
       "radar_score": 69.5,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 20.34,
+      "qty": 4916,
+      "cash": 8.56,
+      "bought_on": "2026-12-14",
+      "last_price": 20.34,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "REMSONSIND",
       "name": "Remsons Industries Ltd",
       "ticker": "REMSONSIND.NS",
       "radar_score": 68.9,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 83.66,
+      "qty": 1195,
+      "cash": 26.3,
+      "bought_on": "2026-12-14",
+      "last_price": 83.66,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "FILATEX",
       "name": "Filatex India Ltd",
       "ticker": "FILATEX.NS",
       "radar_score": 65.7,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 110.98,
+      "qty": 901,
+      "cash": 7.02,
+      "bought_on": "2026-12-14",
+      "last_price": 110.98,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "ALUFLUOR",
@@ -83,28 +125,45 @@
       "name": "Hariom Pipe Industries Ltd",
       "ticker": "HARIOMPIPE.NS",
       "radar_score": 65.0,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 309.5,
+      "qty": 323,
+      "cash": 31.5,
+      "bought_on": "2026-12-14",
+      "last_price": 309.5,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     },
     {
       "symbol": "TEAMLEASE",
       "name": "Team Lease Services Ltd",
       "ticker": "TEAMLEASE.NS",
       "radar_score": 64.7,
-      "buy_price": null,
-      "qty": null,
-      "cash": null
+      "buy_price": 1007.1,
+      "qty": 99,
+      "cash": 297.1,
+      "bought_on": "2026-12-14",
+      "last_price": 1007.1,
+      "last_date": "2026-12-14",
+      "value": 100000.0,
+      "pnl": 0.0,
+      "pnl_pct": 0.0
     }
   ],
   "benchmarks": {
     "Nifty 50": {
       "ticker": "^NSEI",
-      "buy_price": null
+      "buy_price": 25931.5,
+      "bought_on": "2026-12-14"
     },
     "Nifty Smallcap 250": {
       "ticker": "NIFTYSMLCAP250.NS",
-      "buy_price": null
+      "buy_price": 18078.8008,
+      "bought_on": "2026-12-14"
     }
-  }
+  },
+  "updated": "2026-12-14T15:52:37+05:30",
+  "invested": 1000000,
+  "value": 1000000.01
 }
