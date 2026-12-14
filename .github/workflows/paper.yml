@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install pandas yfinance PyYAML
+      - run: pip install pandas yfinance PyYAML requests beautifulsoup4 lxml
       - run: python scripts/paper.py
       - name: Commit
         run: |

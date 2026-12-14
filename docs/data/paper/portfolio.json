@@ -114,12 +114,11 @@
     {
       "symbol": "ALUFLUOR",
       "name": "Alufluoride Ltd",
-      "ticker": "524634.BO",
+      "ticker": "ALUFLUOR.NS",
       "radar_score": 65.2,
       "buy_price": null,
       "qty": null,
-      "cash": null,
-      "note": "Yahoo has no NSE series; priced from BSE 524634"
+      "cash": null
     },
     {
       "symbol": "HARIOMPIPE",
