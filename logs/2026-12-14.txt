@@ -33,3 +33,38 @@
 10:10:59 INFO Wrote 123 stock deep-dive files
 10:10:59 INFO Ledger: 2 runs recorded
 10:10:59 INFO Radar: 50 names; walk-forward hit rates [4.0, 8.0, 8.0, 18.0]; done in 0.1 min
+10:12:24 INFO === Multibagger Radar 2026-12-14 (rules 714afe7a) ===
+10:12:25 INFO NSE universe: 2661
+10:12:26 INFO BSE universe: 5287
+10:12:26 INFO Universe after dedupe: 5417 stocks
+10:12:26 INFO BSE Delisted list: 0
+10:12:26 INFO BSE Suspended list: 0
+10:12:27 INFO Records: 3331 (delisted/suspended 0) | price series: 2664
+10:12:29 INFO Quality gate: 894 of 4966 stock-years kept
+10:12:29 INFO   trait log_mcap     edge   72.4%  (+ in 5/7 years)
+10:12:29 INFO   trait asset_turn   edge   71.8%  (+ in 5/7 years)
+10:12:29 INFO   trait cfo_pat3     edge   58.8%  (+ in 4/7 years)
+10:12:29 INFO   trait earn_yield   edge   19.8%  (+ in 4/7 years)
+10:12:29 INFO   trait de           edge   18.3%  (+ in 5/7 years)
+10:12:29 INFO   trait pb           edge   16.1%  (+ in 5/7 years)
+10:12:29 INFO   trait mom12        edge    2.9%  (+ in 3/7 years)
+10:12:29 INFO   trait fcf_pos3     edge   -3.2%  (+ in 1/7 years)
+10:12:29 INFO   trait dilution3    edge   -5.2%  (+ in 4/7 years)
+10:12:29 INFO   trait int_cover    edge   -7.5%  (+ in 3/7 years)
+10:12:29 INFO   trait sales_cagr3  edge  -18.2%  (+ in 2/7 years)
+10:12:29 INFO   trait roce         edge  -20.4%  (+ in 2/7 years)
+10:12:29 INFO   trait peg_inv      edge  -21.5%  (+ in 2/7 years)
+10:12:29 INFO   trait roce_chg3    edge  -23.0%  (+ in 2/7 years)
+10:12:29 INFO   trait roe          edge  -28.9%  (+ in 3/7 years)
+10:12:29 INFO   trait promoter     edge  -42.7%  (+ in 3/7 years)
+10:12:29 INFO   trait opm_chg3     edge  -48.2%  (+ in 2/7 years)
+10:12:29 INFO   trait pat_cagr3    edge  -52.0%  (+ in 1/7 years)
+10:12:29 INFO   trait opm          edge  -75.7%  (+ in 1/7 years)
+10:12:29 INFO Backtest rows 894 (delisted 0, stopped early 0), hits 121, features 19
+10:12:29 INFO   2020 (trained on [2017]): top-50 hit 4.0% | quality stocks 7.3% | all stocks 16.2% (lift 0.54)
+10:12:29 INFO   2021 (trained on [2017, 2018]): top-50 hit 8.0% | quality stocks 7.9% | all stocks 19.3% (lift 1.02)
+10:12:29 INFO   2022 (trained on [2017, 2018, 2019]): top-50 hit 6.0% | quality stocks 12.0% | all stocks 18.3% (lift 0.5)
+10:12:29 INFO   2023 (trained on [2017, 2018, 2019, 2020]): top-50 hit 18.0% | quality stocks 19.5% | all stocks 17.5% (lift 0.92)
+10:12:30 INFO Wrote 123 stock deep-dive files
+10:12:30 INFO Ledger: 2 runs recorded
+10:12:30 INFO Radar: 50 names; walk-forward hit rates [4.0, 8.0, 6.0, 18.0]; done in 0.1 min
