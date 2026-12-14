@@ -218,9 +218,13 @@ def fit(train, cols, rr):
         return lr
     signs = {c: m["directions"].get(c, 1) for c in cols}
     learned = {c: max(0.0, trait_edge(train, c, signs[c])) for c in cols}
-    tot = sum(learned.values())
+    # only traits that worked in the training years take part; the prior spreads evenly over them
+    useful = [c for c in cols if learned[c] > 0] or cols
+    tot = sum(learned[c] for c in useful)
     p = m.get("prior_share", 0.5)
-    w = {c: p / len(cols) + ((1 - p) * learned[c] / tot if tot else (1 - p) / len(cols)) for c in cols}
+    w = {c: 0.0 for c in cols}
+    for c in useful:
+        w[c] = p / len(useful) + ((1 - p) * learned[c] / tot if tot else (1 - p) / len(useful))
     return SignedModel(w, signs, cols)
 
 
