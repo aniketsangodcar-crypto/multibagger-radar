@@ -87,6 +87,24 @@ def passes_gates(f, g, traded_cr) -> bool:
     return True
 
 
+def quality_ok(f, q) -> bool:
+    """A candidate must already be a decent business. Missing core numbers fail."""
+    def need(k, lo=None, hi=None):
+        v = f.get(k)
+        if not _ok(v):
+            return False
+        return (lo is None or v >= lo) and (hi is None or v <= hi)
+
+    def if_known(k, lo=None, hi=None):
+        v = f.get(k)
+        return not _ok(v) or ((lo is None or v >= lo) and (hi is None or v <= hi))
+
+    return (need("roce", q["min_roce"]) and need("roe", q["min_roe"])
+            and need("sales_cagr3", q["min_sales_cagr3"]) and need("pat_cagr3", q["min_pat_cagr3"])
+            and need("cfo_pat3", q["min_cfo_pat3"]) and if_known("de", hi=q["max_de"])
+            and if_known("promoter", q["min_promoter"]) and if_known("dilution3", hi=q["max_dilution3"]))
+
+
 # ---------------------------------------------------------------- datasets
 def vintage_rows(records, P, year, rr, delisted):
     bt, g = rr["backtest"], rr["gates"]
@@ -111,7 +129,7 @@ def vintage_rows(records, P, year, rr, delisted):
                 continue                    # outcome not known yet
         ret = p_end / p0
         f.update({"symbol": sym, "name": rec.get("name", sym), "vintage": year, "ret": ret,
-                  "label": int(ret >= bt["target_multiple"]), "ended_early": ended_early,
+                  "quality": quality_ok(f, rr["quality"]), "ended_early": ended_early,
                   "delisted": sym in delisted, "ret_to_now": (pnow / p0) if _ok(pnow) else None})
         rows.append(f)
     return pd.DataFrame(rows)
@@ -129,6 +147,8 @@ def live_rows(records, P, rr, delisted):
         f = features_at(rec, None, rec.get("mcap"), pnow, price_at(ser, _shift(ym, -12)))
         if not passes_gates(f, rr["gates"], median_traded(P["traded"].get(sym), _shift(ym, 1))):
             continue
+        if not quality_ok(f, rr["quality"]):
+            continue
         f.update({"symbol": sym, "name": rec.get("name", sym), "industry": rec.get("industry", ""),
                   "price": rec.get("price") or pnow, "fy": f["_label"]})
         rows.append(f)
@@ -145,16 +165,85 @@ def rank_features(df, cols):
     return out
 
 
-def fit(train, cols, C):
-    from sklearn.linear_model import LogisticRegression
-    X = train[[c + "_r" for c in cols]].values - 0.5
-    m = LogisticRegression(C=C, class_weight="balanced", max_iter=2000)
-    m.fit(X, train["label"].values)
-    return m
+def add_labels(hist, bt):
+    """Multibagger label. relative: beat the median stock of the same window by
+    relative_multiple and rise at least absolute_floor - a crash-recovery year then
+    can't make every beaten-down stock a winner."""
+    hist = hist.copy()
+    med = hist.groupby("vintage")["ret"].transform("median")
+    hist["market_median"] = med
+    if bt.get("label_mode", "absolute") == "relative":
+        hist["label"] = ((hist["ret"] >= med * bt["relative_multiple"])
+                         & (hist["ret"] >= bt["absolute_floor"])).astype(int)
+    else:
+        hist["label"] = (hist["ret"] >= bt["target_multiple"]).astype(int)
+    return hist
+
+
+class SignedModel:
+    """Score = weighted average of traits, each only in its sensible direction.
+    Weights = prior (equal) blended with each trait's past edge; a trait whose edge ran
+    the wrong way in the training years gets no learned weight."""
+
+    def __init__(self, weights, signs, cols):
+        self.cols = cols
+        self.coef_ = np.array([[weights[c] * signs[c] for c in cols]])
+        self.weights = weights
+
+
+def trait_edge(df, c, sign=1):
+    """Average over years of: hit rate in best fifth minus hit rate in worst fifth
+    (by the trait in its stated direction), as a share of that year's base rate."""
+    out = []
+    for _, d in df.groupby("vintage"):
+        base = d["label"].mean()
+        if not base:
+            continue
+        r = d[c + "_r"] if sign > 0 else 1 - d[c + "_r"]
+        known = d[c].notna()
+        top, bot = d[known & (r >= 0.8)], d[known & (r <= 0.2)]
+        if len(top) < 5 or len(bot) < 5:
+            continue
+        out.append((top["label"].mean() - bot["label"].mean()) / base)
+    return float(np.mean(out)) if out else 0.0
+
+
+def fit(train, cols, rr):
+    m = rr["model"]
+    if m.get("mode") == "logistic":
+        from sklearn.linear_model import LogisticRegression
+        X = train[[c + "_r" for c in cols]].values - 0.5
+        lr = LogisticRegression(C=m["regularisation_C"], class_weight="balanced", max_iter=2000)
+        lr.fit(X, train["label"].values)
+        return lr
+    signs = {c: m["directions"].get(c, 1) for c in cols}
+    learned = {c: max(0.0, trait_edge(train, c, signs[c])) for c in cols}
+    tot = sum(learned.values())
+    p = m.get("prior_share", 0.5)
+    w = {c: p / len(cols) + ((1 - p) * learned[c] / tot if tot else (1 - p) / len(cols)) for c in cols}
+    return SignedModel(w, signs, cols)
 
 
 def score(m, df, cols):
-    return m.predict_proba(df[[c + "_r" for c in cols]].values - 0.5)[:, 1]
+    X = df[[c + "_r" for c in cols]].values - 0.5
+    if isinstance(m, SignedModel):
+        return X @ m.coef_[0] + 0.5        # 0..1, 0.5 = average on every trait
+    return m.predict_proba(X)[:, 1]
+
+
+def diagnostics(hist, cols, rr):
+    """Each trait on its own: does its stated direction pick more multibaggers?"""
+    signs = rr["model"]["directions"]
+    out = []
+    for c in cols:
+        per = {}
+        for v, d in hist.groupby("vintage"):
+            per[int(v)] = round(trait_edge(d, c, signs.get(c, 1)) * 100, 1)
+        vals = list(per.values())
+        out.append({"feature": c, "label": FEATURES[c][0] if signs.get(c, 1) > 0 else FEATURES[c][1],
+                    "edge_avg": round(float(np.mean(vals)), 1) if vals else None,
+                    "years_positive": int(sum(x > 0 for x in vals)), "years": len(vals), "by_year": per})
+    return sorted(out, key=lambda x: -(x["edge_avg"] or -1e9))
 
 
 def evaluate_one(d, top_n, trained_on):
@@ -184,7 +273,7 @@ def walk_forward(hist, cols, rr):
         if train["label"].sum() < 3 or train["label"].nunique() < 2:
             continue
         test = hist[hist["vintage"] == y].copy()
-        test["score"] = score(fit(train, cols, rr["model"]["regularisation_C"]), test, cols)
+        test["score"] = score(fit(train, cols, rr), test, cols)
         results.append(evaluate_one(test, bt["top_n"], [int(v) for v in known]))
         top = test.sort_values("score", ascending=False).head(15)
         past.append({"vintage": int(y), "picks": [
@@ -301,24 +390,39 @@ def main(argv=None) -> int:
     frames = [vintage_rows(records, P, y, rr, delisted) for y in bt["vintages"]]
     frames = [f for f in frames if len(f)]
     hist = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
-    if hist.empty or hist["label"].sum() < 5:
+    if hist.empty:
         log.error("Not enough history to backtest (%d rows)", len(hist))
+        return 1
+    hist = add_labels(hist, bt)                     # judged against ALL gated stocks of the year
+    gated_rows = len(hist)
+    base_all = (hist.groupby("vintage")["label"].mean() * 100).round(1).to_dict()
+    hist = hist[hist["quality"]].reset_index(drop=True)
+    log.info("Quality gate: %d of %d stock-years kept", len(hist), gated_rows)
+    if hist.empty or hist["label"].sum() < 5:
+        log.error("Too few stock-years after the quality gate (%d)", len(hist))
         return 1
     coverage = {c: float(hist[c].notna().mean()) for c in cols}
     cols = [c for c in cols if coverage[c] >= rr["model"]["min_feature_coverage"]]
     hist = rank_features(hist, cols)
+    diag = diagnostics(hist, cols, rr)
+    for d_ in diag:
+        log.info("  trait %-12s edge %6s%%  (+ in %d/%d years)", d_["feature"], d_["edge_avg"],
+                 d_["years_positive"], d_["years"])
     log.info("Backtest rows %d (delisted %d, stopped early %d), hits %d, features %d", len(hist),
              int(hist["delisted"].sum()), int(hist["ended_early"].sum()), int(hist["label"].sum()), len(cols))
 
     wf, past = walk_forward(hist, cols, rr)
     for e in wf:
-        log.info("  %d (trained on %s): top-%d hit %.1f%% vs base %.1f%% (lift %s)", e["vintage"],
-                 e["trained_on"], e["top_n"], e["top_hit_rate"], e["base_rate"], e["lift"])
+        e["base_rate_all"] = base_all.get(e["vintage"])   # random pick from ALL gated stocks
+    for e in wf:
+        log.info("  %d (trained on %s): top-%d hit %.1f%% | quality stocks %.1f%% | all stocks %s%% (lift %s)",
+                 e["vintage"], e["trained_on"], e["top_n"], e["top_hit_rate"], e["base_rate"],
+                 e.get("base_rate_all"), e["lift"])
     if not wf:
         log.error("Walk-forward produced no test years")
         return 1
 
-    final = fit(hist, cols, rr["model"]["regularisation_C"])
+    final = fit(hist, cols, rr)
     coefs = dict(zip(cols, final.coef_[0]))
     hist["score_final"] = score(final, hist, cols)
     live = live_rows(records, P, rr, delisted)
@@ -355,13 +459,17 @@ def main(argv=None) -> int:
         "date": date, "generated_at": datetime.now(IST).isoformat(timespec="seconds"),
         "demo": a.demo, "disclaimer": DISCLAIMER, "rules_hash": rules_hash,
         "settings": {"target_multiple": bt["target_multiple"], "horizon_years": bt["horizon_years"],
+                     "label_mode": bt.get("label_mode", "absolute"),
+                     "relative_multiple": bt.get("relative_multiple"), "absolute_floor": bt.get("absolute_floor"),
                      "top_n": bt["top_n"], "vintages": bt["vintages"], "gates": rr["gates"]},
         "universe": {"records": len(records), "delisted_records": len(delisted & set(records)),
                      "passed_gates_today": int(len(live)), "backtest_rows": int(len(hist)),
                      "backtest_delisted": int(hist["delisted"].sum()),
                      "backtest_ended_early": int(hist["ended_early"].sum()),
+                     "backtest_before_quality": int(gated_rows),
                      "multibaggers_in_history": int(hist["label"].sum())},
         "backtest": {"test": wf, "past_picks": past},
+        "diagnostics": diag, "quality": rr["quality"],
         "weights": sorted([{"feature": c, "label": FEATURES[c][0] if w >= 0 else FEATURES[c][1],
                             "weight": round(float(w), 3), "coverage": round(coverage[c] * 100)}
                            for c, w in coefs.items()], key=lambda x: -abs(x["weight"])),

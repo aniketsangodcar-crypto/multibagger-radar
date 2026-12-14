@@ -12,7 +12,11 @@ run:
 backtest:
   vintages: [2017, 2018, 2019, 2020, 2021, 2022, 2023]   # decision dates: 1 July of each year
   horizon_years: 3               # outcome window; 3 years lets the test be done "in real time"
-  target_multiple: 3             # "multibagger" = price up 3x+ within the horizon (~44%/yr)
+  target_multiple: 3             # used when label_mode is absolute
+  label_mode: relative           # relative = judged against the market of the same years
+  relative_multiple: 2.0         # must end at >= 2x what the median stock did over the same window
+  absolute_floor: 2.0            # and at least 2x in price - so a crash-recovery year can't
+                                 # turn every beaten-down stock into a "multibagger"
   min_train_vintages: 1
   top_n: 50                      # size of the radar list judged each year
 
@@ -28,6 +32,16 @@ gates:                            # hard filters, applied at every date
   max_de: 1.5
   min_monthly_traded_cr: 2        # median monthly traded value (6 months before the date), Rs Cr
 
+quality:                          # a multibagger candidate must already be a decent business
+  min_roce: 15                    # %, latest year
+  min_roe: 12                     # %, latest year
+  min_sales_cagr3: 8              # %, sales growing
+  min_pat_cagr3: 0                # %, profits not shrinking over 3 years
+  min_cfo_pat3: 0.5               # cash from operations covers at least half of 3-yr profit
+  max_de: 1.0
+  min_promoter: 30                # %, where known
+  max_dilution3: 30               # %, share capital growth over 3 years
+
 survivorship:
   include_delisted: true          # bring delisted/suspended BSE companies into the history
   bse_status_lists: [Delisted, Suspended]
@@ -35,8 +49,32 @@ survivorship:
   # unless its last traded price had already reached the target
 
 model:
-  regularisation_C: 0.5
+  mode: signed                    # signed = each trait may only count in its sensible direction
+  prior_share: 0.5                # blend: half equal-weight prior, half learned from the past
+  regularisation_C: 0.5           # only used by mode: logistic
   min_feature_coverage: 0.6
+  # +1 = more is better, -1 = less is better. A trait whose past edge runs the other way gets 0 weight.
+  directions:
+    log_mcap: -1
+    earn_yield: 1
+    pb: -1
+    roce: 1
+    roce_chg3: 1
+    roe: 1
+    sales_cagr3: 1
+    pat_cagr3: 1
+    sales_accel: 1
+    opm: 1
+    opm_chg3: 1
+    de: -1
+    cfo_pat3: 1
+    fcf_pos3: 1
+    dilution3: -1
+    promoter: 1
+    asset_turn: 1
+    int_cover: 1
+    peg_inv: 1
+    mom12: 1
 
 output:
   radar_size: 50

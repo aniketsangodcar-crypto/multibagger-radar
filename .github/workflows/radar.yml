@@ -61,7 +61,8 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then
             read L B T < .github/radar-trigger
             ARGS="--limit ${L:-0} --budget-min ${B:-300}"
-            if [ "$T" = "telegram" ]; then ARGS="$ARGS --telegram"; fi
+            if grep -qw telegram .github/radar-trigger; then ARGS="$ARGS --telegram"; fi
+            if grep -qw nofetch .github/radar-trigger; then ARGS="$ARGS --no-fetch"; fi
           fi
           if [ "${{ inputs.demo }}" = "true" ]; then ARGS="--demo"; fi
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.telegram }}" = "true" ]; then ARGS="$ARGS --telegram"; fi

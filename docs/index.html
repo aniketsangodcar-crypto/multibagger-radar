@@ -160,6 +160,11 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
     </section>
   </div>
 
+  <section class="panel" id="diagPanel">
+    <div class="ph"><h3>🔬 Does each trait work on its own?</h3><p>Among quality stocks: how many more winners the best fifth on each trait produced than the worst fifth, as a share of that year's hit rate. Green = the sensible direction worked that year. Only traits that worked get learned weight.</p></div>
+    <div class="tw"><table><thead><tr id="diagHead"></tr></thead><tbody id="diagBody"></tbody></table></div>
+  </section>
+
   <section class="panel" id="past">
     <div class="ph"><h3>🕰 What it would have picked</h3><p>The top 15 each year, as the model of that time would have ranked them, and what each did next.</p></div>
     <div class="segs" id="pastSegs"></div>
@@ -185,7 +190,7 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
   </section>
 
   <section class="about" id="method">
-    <div><b>How it works</b>For each decision date (1 July 2017–2023) it uses only annual results public by then: 20 traits such as size, P/E, ROCE and its trend, growth and acceleration, margins, cash conversion, debt, dilution and promoter stake. A stock counts as a multibagger if its price rose <span id="mTarget">4×</span> within <span id="mHorizon">5</span> years.</div>
+    <div><b>How it works</b>Only decent businesses qualify: ROCE ≥ 15%, ROE ≥ 12%, sales growing ≥ 8% a year, profits not shrinking, cash backing profit, debt/equity ≤ 1, promoter ≥ 30%. Among those, 20 traits are scored, each only in its sensible direction (no rewarding falling ROCE or high debt). A winner must beat the median stock of the same years 2× and at least double (<span id="mTarget"></span><span id="mHorizon"></span>).</div>
     <div><b>Honest testing</b>Walk-forward: every test year is scored by a model that only knew outcomes available at the time. Traits are ranked within each date, so stocks are compared with their peers of the time. Gates: profitable, ₹100–10,000 Cr market cap, debt/equity under 1.5, and enough trading.</div>
     <div><b>Read with care</b>Some failed companies still drop out of the history where no data survives, and past results are as later reported, so hit rates may still read a little high. This is a research shortlist — check every name yourself.</div>
   </section>
@@ -214,7 +219,7 @@ async function load(f){
   D=await get(f);
   if(!D){$("kpis").innerHTML='<div class="kpi">No radar run yet — the first one is on its way.</div>';return}
   if(D.demo&&!document.querySelector(".demo"))$("intro").insertAdjacentHTML("beforeend",'<span class="demo">Demo data</span>');
-  $("mTarget").textContent=D.settings.target_multiple+"×";$("mHorizon").textContent=D.settings.horizon_years;$("liq").textContent=D.settings.gates.min_monthly_traded_cr;
+  $("mTarget").textContent=goal();$("mHorizon").textContent="";$("liq").textContent=D.settings.gates.min_monthly_traded_cr;
   if(D.disclaimer)$("disc").textContent=D.disclaimer;
   $("allBtn").textContent=`All scored (${num((D.all?.rows||[]).length,0)})`;
   render();
@@ -222,8 +227,8 @@ async function load(f){
 function kpis(){
   const t=D.backtest.test,avg=k=>t.reduce((s,e)=>s+(e[k]||0),0)/t.length,hit=avg("top_hit_rate"),base=avg("base_rate");
   $("kpis").innerHTML=[["Companies scanned",num(D.universe.records,0),`incl. ${num(D.universe.delisted_records||0,0)} delisted · ${num(D.universe.passed_gates_today,0)} pass the gates today`],
-    ["Real-time hit rate",pc(hit)+` <small>top ${D.settings.top_n}</small>`,`${D.settings.target_multiple}× in ${D.settings.horizon_years} yrs · ${t.map(e=>e.vintage).join(", ")}, each judged only on what was known then`],
-    ["Base rate",pc(base),"Any gated stock, picked at random"],["Lift",x(base?hit/base:null),"How much better than random"]]
+    ["Real-time hit rate",pc(hit)+` <small>top ${D.settings.top_n}</small>`,`${goal()} · ${t.map(e=>e.vintage).join(", ")}, each judged only on what was known then`],
+    ["Random pick",pc(avg("base_rate_all")||base),`any tradeable stock · ${pc(base)} among quality stocks`],["Lift",x((avg("base_rate_all")||base)?hit/(avg("base_rate_all")||base):null),"Top picks vs a random stock"]]
    .map(([a,b,c])=>`<div class="kpi"><div class="t">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
 }
 function rowsNow(){
@@ -246,10 +251,17 @@ function table(){
 }
 function backtest(){
   const all=D.backtest.test,mx=Math.max(...all.map(e=>e.top_hit_rate),1);
-  $("btMeta").textContent=`Walk-forward: each year is picked by a model trained only on years whose ${D.settings.horizon_years}-year outcome was already known then. ${num(D.universe.backtest_rows,0)} stock-years, incl. ${num(D.universe.backtest_delisted||0,0)} from delisted companies and ${num(D.universe.backtest_ended_early||0,0)} that stopped trading (counted as misses unless already ${D.settings.target_multiple}×). Green = top ${D.settings.top_n}; grey = all gated stocks.`;
+  $("btMeta").textContent=`Walk-forward: each year is picked by a model trained only on years whose ${D.settings.horizon_years}-year outcome was already known then. ${num(D.universe.backtest_rows,0)} stock-years, incl. ${num(D.universe.backtest_delisted||0,0)} from delisted companies and ${num(D.universe.backtest_ended_early||0,0)} that stopped trading (counted as misses unless already ${D.settings.target_multiple}×). Bars: radar top ${D.settings.top_n} · random quality stock · random tradeable stock. Winner = ${goal()}.`;
   $("vintages").innerHTML=all.map(e=>`<div class="vrow"><div><b>${e.vintage}</b><div class="small" style="text-transform:none">learned from ${e.trained_on[0]}${e.trained_on.length>1?"–"+e.trained_on[e.trained_on.length-1]:""}</div></div>
-    <div class="bars"><div class="hb"><i style="width:${e.top_hit_rate/mx*100}%;background:var(--green)"></i></div><div class="hb"><i style="width:${e.base_rate/mx*100}%;background:var(--line-2)"></i></div></div>
-    <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> vs ${pc(e.base_rate)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} vs ${x(e.median_ret_all)}</div></div></div>`).join("");
+    <div class="bars"><div class="hb"><i style="width:${e.top_hit_rate/mx*100}%;background:var(--green)"></i></div><div class="hb"><i style="width:${e.base_rate/mx*100}%;background:#a9d3c1"></i></div><div class="hb"><i style="width:${(e.base_rate_all??0)/mx*100}%;background:var(--line-2)"></i></div></div>
+    <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> · ${pc(e.base_rate)} · ${pc(e.base_rate_all)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} vs ${x(e.median_ret_all)}</div></div></div>`).join("");
+}
+function goal(){const s=D.settings;return s.label_mode==="relative"?`≥${s.relative_multiple}× the median stock and ≥${s.absolute_floor}× in ${s.horizon_years} yrs`:`${s.target_multiple}× in ${s.horizon_years} yrs`}
+function diag(){
+  const G=D.diagnostics||[];if(!G.length){$("diagPanel").style.display="none";return}
+  const yrs=Object.keys(G[0].by_year);
+  $("diagHead").innerHTML=`<th class="l">Trait (stated direction)</th><th>Avg edge</th><th>Worked in</th>${yrs.map(y=>`<th>${y}</th>`).join("")}`;
+  $("diagBody").innerHTML=G.map(g=>`<tr><td class="l">${esc(g.label)}</td><td><b class="${g.edge_avg>0?"hit":"miss"}">${ok(g.edge_avg)?(g.edge_avg>0?"+":"")+num(g.edge_avg,0)+"%":"–"}</b></td><td>${g.years_positive}/${g.years}</td>${yrs.map(y=>{const v=g.by_year[y];return `<td style="color:${v>0?"var(--green)":v<0?"var(--warn)":"var(--ink-3)"}">${ok(v)?(v>0?"+":"")+num(v,0):"–"}</td>`}).join("")}</tr>`).join("");
 }
 function weights(){
   const W=D.weights,mx=Math.max(...W.map(w=>Math.abs(w.weight)),0.01);
@@ -340,7 +352,7 @@ function ledger(){
     <td>${ok(r.median_ret)?(r.median_ret>0?"+":"")+num(r.median_ret,1)+"%":"–"}</td><td>${ok(r.market_median)?(r.market_median>0?"+":"")+num(r.market_median,1)+"%":"–"}</td><td>${pc(r.share_up)}</td><td>${ok(r.best)?"+"+num(r.best,0)+"%":"–"}</td></tr>`).join("")
     ||'<tr><td colspan="7" class="l small">The first run starts the record.</td></tr>';
 }
-function render(){document.querySelectorAll(".hz").forEach(e=>e.textContent=D.settings.horizon_years);kpis();table();backtest();weights();past();ledger()}
+function render(){diag();document.querySelectorAll(".hz").forEach(e=>e.textContent=D.settings.horizon_years);kpis();table();backtest();weights();past();ledger()}
 document.querySelectorAll(".tabs2 .seg").forEach(b=>b.onclick=()=>{mode=b.dataset.m;limit=100;document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x===b));table()});
 $("q").oninput=()=>{if($("q").value&&mode==="top"){mode="all";document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x.dataset.m==="all"))}limit=100;table()};
 $("fCap").onchange=table;$("more").onclick=()=>{limit+=100;table()};
