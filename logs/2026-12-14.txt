@@ -68,3 +68,43 @@
 10:12:30 INFO Wrote 123 stock deep-dive files
 10:12:30 INFO Ledger: 2 runs recorded
 10:12:30 INFO Radar: 50 names; walk-forward hit rates [4.0, 8.0, 6.0, 18.0]; done in 0.1 min
+10:16:30 INFO === Multibagger Radar 2026-12-14 (rules 71ce6253) ===
+10:16:30 INFO NSE universe: 2661
+10:16:32 INFO BSE universe: 5287
+10:16:32 INFO Universe after dedupe: 5417 stocks
+10:16:38 INFO BSE Delisted list: 4627
+10:16:39 INFO BSE Suspended list: 1120
+10:16:40 INFO Records: 3331 (delisted/suspended 0) | price series: 2664
+10:16:41 INFO Quality gate: 894 of 4966 stock-years kept
+10:16:42 INFO   trait log_mcap     edge   72.4%  (+ in 5/7 years)
+10:16:42 INFO   trait asset_turn   edge   71.8%  (+ in 5/7 years)
+10:16:42 INFO   trait cfo_pat3     edge   58.8%  (+ in 4/7 years)
+10:16:42 INFO   trait earn_yield   edge   19.8%  (+ in 4/7 years)
+10:16:42 INFO   trait de           edge   18.3%  (+ in 5/7 years)
+10:16:42 INFO   trait pb           edge   16.1%  (+ in 5/7 years)
+10:16:42 INFO   trait near_high    edge   14.4%  (+ in 3/7 years)
+10:16:42 INFO   trait mom6         edge   13.2%  (+ in 4/7 years)
+10:16:42 INFO   trait sales_g1     edge    3.7%  (+ in 4/7 years)
+10:16:42 INFO   trait mom12        edge    2.9%  (+ in 3/7 years)
+10:16:42 INFO   trait pat_accel    edge    2.2%  (+ in 2/7 years)
+10:16:42 INFO   trait fcf_pos3     edge   -3.2%  (+ in 1/7 years)
+10:16:42 INFO   trait dilution3    edge   -5.2%  (+ in 4/7 years)
+10:16:42 INFO   trait int_cover    edge   -7.5%  (+ in 3/7 years)
+10:16:42 INFO   trait sales_cagr3  edge  -18.2%  (+ in 2/7 years)
+10:16:42 INFO   trait roce         edge  -20.4%  (+ in 2/7 years)
+10:16:42 INFO   trait peg_inv      edge  -21.5%  (+ in 2/7 years)
+10:16:42 INFO   trait roce_chg3    edge  -23.0%  (+ in 2/7 years)
+10:16:42 INFO   trait roe          edge  -28.9%  (+ in 3/7 years)
+10:16:42 INFO   trait mom12_1      edge  -30.9%  (+ in 2/7 years)
+10:16:42 INFO   trait promoter     edge  -42.7%  (+ in 3/7 years)
+10:16:42 INFO   trait opm_chg3     edge  -48.2%  (+ in 2/7 years)
+10:16:42 INFO   trait pat_cagr3    edge  -52.0%  (+ in 1/7 years)
+10:16:42 INFO   trait opm          edge  -75.7%  (+ in 1/7 years)
+10:16:42 INFO Backtest rows 894 (delisted 0, stopped early 0), hits 121, features 24
+10:16:42 INFO   2020 (trained on [2017]): hit top 2.0% | quality 7.3% | all 16.2% || lost half: top 0.0% | quality 0.0% | all 1.8%
+10:16:42 INFO   2021 (trained on [2017, 2018]): hit top 6.0% | quality 7.9% | all 19.3% || lost half: top 0.0% | quality 0.0% | all 1.9%
+10:16:42 INFO   2022 (trained on [2017, 2018, 2019]): hit top 6.0% | quality 12.0% | all 18.3% || lost half: top 0.0% | quality 1.3% | all 3.1%
+10:16:42 INFO   2023 (trained on [2017, 2018, 2019, 2020]): hit top 18.0% | quality 19.5% | all 17.5% || lost half: top 6.0% | quality 5.4% | all 8.8%
+10:16:43 INFO Wrote 123 stock deep-dive files
+10:16:43 INFO Ledger: 2 runs recorded
+10:16:43 INFO Radar: 50 names; walk-forward hit rates [2.0, 6.0, 6.0, 18.0]; done in 0.2 min
