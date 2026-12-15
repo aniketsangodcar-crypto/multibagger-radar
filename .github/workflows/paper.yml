@@ -5,7 +5,7 @@ on:
     - cron: "15 6 * * 1-5"     # 11:45 IST on weekdays, mid-session
     - cron: "15 11 * * 1-5"    # 16:45 IST on weekdays, after the close
   push:
-    paths: ["docs/data/paper/portfolio.json", "scripts/paper.py"]
+    paths: ["docs/data/paper/portfolio.json", "scripts/paper.py", "scripts/daily_prices.py"]
   workflow_dispatch:
 
 permissions:
@@ -28,11 +28,12 @@ jobs:
           cache: pip
       - run: pip install pandas yfinance PyYAML requests beautifulsoup4 lxml
       - run: python scripts/paper.py
+      - run: python scripts/daily_prices.py
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data/paper
+          git add docs/data/paper docs/data/daily
           git diff --cached --quiet && exit 0
           git commit -m "Paper portfolio $(TZ=Asia/Kolkata date +%F)"
           git pull --rebase --autostash

@@ -83,6 +83,7 @@ button,select,input{font:inherit;color:inherit}
 
 /* controls */
 .tabs2{display:flex;gap:4px;padding:6px;background:var(--sunk);border-radius:10px;width:max-content}
+#pxR{padding:3px}#pxR .seg{height:26px;padding:0 10px;font-size:12.5px}
 .seg{height:32px;border-radius:7px;border:0;background:transparent;font-size:13.5px;font-weight:600;padding:0 14px;cursor:pointer;color:var(--ink-2)}
 .seg:hover{color:var(--ink)}
 .seg.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0F1C2E26}
@@ -441,7 +442,9 @@ function lines(series,{h=180,pct=false,dates=false,zero,w,fmt,xfmt}={}){
     g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>`;
     if(!dates)s.data.forEach((p,i)=>{if(ok(p[1]))g+=`<circle cx="${sx(i)}" cy="${sy(p[1])}" r="2.6" fill="${s.color}"><title>${esc(s.name)} ${esc(p[0])}: ${num(p[1],1)}</title></circle>`})});
   const step=Math.ceil(L.length/Math.max(2,Math.floor(iw/(dates?60:56))));
-  g+=L.map((l,i)=>(i%step===0||i===L.length-1)&&!(i===L.length-1&&i%step!==0&&L.length-1-Math.floor((L.length-1)/step)*step<step/2)?`<text x="${sx(i)}" y="${h-6}" font-size="${FS}" text-anchor="${xa(i,L.length)}" fill="#617085">${esc(xfmt?xfmt(l):dates?String(l).slice(0,4):yr(l))}</text>`:"").join("");
+  let prevL=null;const lt=l=>xfmt?xfmt(l):dates?String(l).slice(0,4):yr(l);
+  g+=L.map((l,i)=>{const show=(i%step===0||i===L.length-1)&&!(i===L.length-1&&i%step!==0&&L.length-1-Math.floor((L.length-1)/step)*step<step/2),t=lt(l);
+    if(!show||t===prevL)return"";prevL=t;return`<text x="${sx(i)}" y="${h-6}" font-size="${FS}" text-anchor="${xa(i,L.length)}" fill="#617085">${esc(t)}</text>`}).join("");
   return `<svg viewBox="0 0 ${W} ${h}" role="img">${g}</svg>`+legend(series);
 }
 const legend=S=>S.length>1?`<div class="lg">${S.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`:"";
@@ -449,11 +452,29 @@ const align=(a,b)=>{const m=Object.fromEntries(b);return a.map(([l])=>[l,m[l]??n
 const cagr=(arr)=>{const v=arr.filter(d=>ok(d[1])&&d[1]>0);if(v.length<2)return null;return(Math.pow(v[v.length-1][1]/v[0][1],1/(v.length-1))-1)*100};
 
 /* ---------- deep-dive ---------- */
+function priceChart(monthly,daily,w){
+  const d=(daily&&daily.prices)||[],first=d.length?d[0][0]:null;
+  const ser=[...monthly.filter(([m])=>!first||m<first.slice(0,7)).map(([m,v])=>[m+"-28",v]),...d];
+  if(!ser.length)return;
+  const last=new Date(ser[ser.length-1][0]),R={"1M":31,"6M":183,"1Y":366,"5Y":1827,"Max":1e6},has=k=>ser.some(([t])=>last-new Date(t)>=R[k]*864e5*.8)||k==="1M"||k==="Max";
+  const keys=Object.keys(R).filter(k=>d.length||["5Y","Max"].includes(k)).filter(has);let cur=d.length&&keys.includes("1Y")?"1Y":"Max";
+  const fmtFor=k=>R[k]<=200?(t=>new Date(t).toLocaleDateString("en-IN",{day:"numeric",month:"short"})):R[k]<=400?(t=>new Date(t).toLocaleDateString("en-IN",{month:"short",year:"2-digit"})):(t=>String(t).slice(0,4));
+  const monthly_=()=>{const m={};ser.forEach(([t,v])=>{m[t.slice(0,7)]=[t,v]});return Object.values(m)};
+  const draw=()=>{const cut=new Date(last-R[cur]*864e5),src=R[cur]>400?monthly_():ser,pts=src.filter(([t])=>new Date(t)>=cut),a=pts[0]?.[1],b=pts[pts.length-1]?.[1],ch=a?(b/a-1)*100:null;
+    $("pxChart").innerHTML=lines([{name:"Price ₹",color:ch>=0?C.up:"#C8372D",data:pts}],{h:210,w,dates:true,zero:false,xfmt:fmtFor(cur)});
+    $("pxR").innerHTML=keys.map(k=>`<button class="seg${k===cur?" on":""}" data-k="${k}">${k}</button>`).join("");
+    $("pxR").querySelectorAll(".seg").forEach(x=>x.onclick=()=>{cur=x.dataset.k;draw()});
+    const asof=new Date(last).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+    $("pxSub").innerHTML=`₹${num(b,2)} on ${asof}${ok(ch)?` · <b style="color:${ch>=0?"var(--green)":"var(--red)"}">${ch>=0?"+":""}${num(ch,1)}%</b> over ${cur==="Max"?"the chart":cur}`:""}. ${d.length?"Daily closes for the last year, monthly before that":"Monthly closes"} (Yahoo Finance, split-adjusted).`};
+  draw();
+}
+
 async function openStock(sym){
   $("ov").classList.add("on");$("dr").classList.add("on");document.body.style.overflow="hidden";
   $("dName").textContent=sym;$("dSub").textContent="";$("dBody").innerHTML='<div class="ld">Loading…</div>';
   const safe=String(sym).replace(/[^A-Za-z0-9\-_&]/g,"");
   const s=await get("stocks/"+encodeURIComponent(safe)+".json");
+  const dly=get("daily/"+encodeURIComponent(safe)+".json");
   if(!s){$("dBody").innerHTML='<div class="ld">No deep-dive file for this stock in this run (it may not have passed the gates).</div>';return}
   const H=s.history,price=H.price||[],p0=price.length?price[0][1]:null,pN=price.length?price[price.length-1][1]:null;
   const nse=/^\d+$/.test(s.symbol)?null:s.symbol;
@@ -468,7 +489,7 @@ async function openStock(sym){
    <div class="chips" style="margin-bottom:8px">${s.strengths.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}${s.watch.map(t=>`<span class="chip w">${esc(t)}</span>`).join("")}</div>
    <div class="links">${nse?`<a href="https://www.screener.in/company/${encodeURIComponent(nse)}/consolidated/" target="_blank" rel="noopener">Screener ↗</a><a href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(nse)}" target="_blank" rel="noopener">NSE ↗</a><a href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(nse)}" target="_blank" rel="noopener">TradingView ↗</a>`:`<a href="https://www.screener.in/company/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener">Screener ↗</a><a href="https://www.bseindia.com/stock-share-price/x/x/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener">BSE ↗</a>`}</div>
    <div class="cards">
-    ${(CW=Math.round(((Math.min(980,innerWidth)-44)-(innerWidth<600?0:14))/(innerWidth<600?1:2)-30),"")}<div class="cc wide"><h4>Share price</h4><p>Monthly close, split-adjusted (Yahoo Finance)</p>${lines([{name:"Price ₹",color:C.ink,data:price}],{h:190,w:innerWidth<600?CW:CW*2+14,dates:true})}</div>
+    ${(CW=Math.round(((Math.min(980,innerWidth)-44)-(innerWidth<600?0:14))/(innerWidth<600?1:2)-30),"")}<div class="cc wide" id="pxCard"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h4>Share price</h4><span class="sp" style="flex:1"></span><div class="tabs2" id="pxR"></div></div><p id="pxSub">Monthly close, split-adjusted (Yahoo Finance)</p><div id="pxChart">${lines([{name:"Price ₹",color:C.ink,data:price}],{h:190,w:innerWidth<600?CW:CW*2+14,dates:true})}</div></div>
     <div class="cc"><h4>Sales &amp; net profit</h4><p>₹ Cr, by financial year</p>${bars([{name:"Sales",color:C.g2,data:H.sales},{name:"Net profit",color:C.g,data:align(H.sales,H.net_profit)}])}</div>
     <div class="cc"><h4>Margins &amp; returns</h4><p>Operating margin, net margin and ROCE, %</p>${lines([{name:"Op. margin",color:C.g,data:H.opm},{name:"Net margin",color:C.g2,data:npm},{name:"ROCE",color:C.w,data:align(H.opm,H.roce)}],{pct:true})}</div>
     <div class="cc"><h4>Cash flow vs profit</h4><p>Is profit turning into cash? ₹ Cr</p>${bars([{name:"Net profit",color:C.g2,data:align(H.cfo,H.net_profit)},{name:"Cash from operations",color:C.g,data:H.cfo},{name:"Free cash flow",color:C.ink,data:align(H.cfo,H.fcf)}])}</div>
@@ -482,6 +503,7 @@ async function openStock(sym){
       <div class="vint">${s.past_scores.length?s.past_scores.map(v=>`<div class="vc"><span>July ${v.vintage}</span><b>${num(v.score,0)}</b><span>${x(v.ret)} next ${D?.settings?.horizon_years||3}y ${v.hit?"✓":""}</span></div>`).join(""):'<p class="small">Not in the backtest (too young, or outside the gates then).</p>'}</div></div>
    </div>`;
   $("dr").scrollTop=0;
+  dly.then(dd=>{if(dd&&$("pxChart")&&$("dName").textContent===s.name){priceChart(price,dd,innerWidth<600?CW:CW*2+14);const L=dd.prices[dd.prices.length-1];if(L){const f=[...document.querySelectorAll("#dBody .fact")].find(e=>e.querySelector("span")?.textContent==="CMP ₹");if(f){f.querySelector("b").textContent=num(L[1],1);f.insertAdjacentHTML("beforeend",`<div class="small">${new Date(L[0]).toLocaleDateString("en-IN",{day:"numeric",month:"short"})} close</div>`)}}}});
 }
 function closeStock(){$("ov").classList.remove("on");$("dr").classList.remove("on");document.body.style.overflow=""}
 $("dClose").onclick=closeStock;$("ov").onclick=closeStock;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeStock()});
