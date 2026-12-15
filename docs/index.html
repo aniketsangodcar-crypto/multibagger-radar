@@ -118,6 +118,7 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
 .tabs2{display:flex;gap:6px;padding:12px 18px 0}
 .ld{padding:40px;text-align:center;color:var(--ink-3)}
 @media(max-width:700px){.facts{grid-template-columns:repeat(3,1fr)}.cards{grid-template-columns:1fr}.trow{grid-template-columns:110px 56px 1fr;}.trow .lb{display:none}}
+.bought,.stk span.bought{font:600 10px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--green);color:#fff;padding:3px 6px;border-radius:3px;vertical-align:2px;max-width:none;margin-left:4px}
 </style>
 </head>
 <body>
@@ -134,7 +135,15 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
     <div class="wm">×</div>
     <h1>Multibagger Radar</h1>
     <h2>A shortlist of sound, cheap, growing companies — tested honestly against what came next.</h2>
-    <p id="intro">Every 15 days the radar rebuilds what each listed company looked like at five past dates, learns which traits came before a big rise, tests that on years it never saw, and then scores every company today. Tap any stock for its full deep-dive.</p>
+    <p id="intro">Top: the 10 stocks we bought with paper money, priced twice a day. Below: the full radar, rebuilt every 15 days from fixed, pre-registered rules and tested on past years. Stocks we hold are tagged <span class="bought">Bought</span>. Tap any stock for its full deep-dive.</p>
+  </section>
+
+  <section class="panel" id="paper">
+    <div class="ph"><h3>💼 What we bought (paper money)</h3><span class="sp"></span><span class="small" id="ppMeta"></span>
+      <p id="ppLine" style="font-size:17px;color:var(--ink);margin:6px 0 4px"></p><p id="ppSub">₹1 lakh of paper money in each of the radar's top 10, bought at the close on the day the list was frozen, tracked every trading day against the Nifty 50 and the Nifty Smallcap 250 (each also starting with the same amount).</p></div>
+    <div id="ppKpis" class="facts" style="padding:14px 18px 0;margin:0"></div>
+    <div style="padding:6px 18px 0" id="ppChart"></div>
+    <div class="tw"><table><thead><tr><th class="l">Stock</th><th>Bought</th><th>Buy ₹</th><th>Qty</th><th>Now ₹</th><th>Value ₹</th><th>P&amp;L ₹</th><th>P&amp;L</th></tr></thead><tbody id="ppBody"></tbody></table></div>
   </section>
 
   <div class="kpis" id="kpis"></div>
@@ -147,14 +156,6 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
       <p id="radarMeta"></p></div>
     <div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Stock</th><th>Radar score</th><th>Mcap ₹Cr</th><th>P/E</th><th>ROCE</th><th>Sales 3y</th><th>Profit 3y</th><th class="l">Why it scores · watch</th></tr></thead><tbody id="body"></tbody></table></div>
     <div style="display:flex;justify-content:center;padding:12px"><button class="seg" id="more">Show more</button></div>
-  </section>
-
-  <section class="panel" id="paper">
-    <div class="ph"><h3>💼 Paper portfolio</h3><span class="sp"></span><span class="small" id="ppMeta"></span>
-      <p id="ppSub">₹1 lakh of paper money in each of the radar's top 10, bought at the close on the day the list was frozen, tracked every trading day against the Nifty 50 and the Nifty Smallcap 250 (each also starting with the same amount).</p></div>
-    <div id="ppKpis" class="facts" style="padding:14px 18px 0;margin:0"></div>
-    <div style="padding:6px 18px 0" id="ppChart"></div>
-    <div class="tw"><table><thead><tr><th class="l">Stock</th><th>Bought</th><th>Buy ₹</th><th>Qty</th><th>Now ₹</th><th>Value ₹</th><th>P&amp;L ₹</th><th>P&amp;L</th></tr></thead><tbody id="ppBody"></tbody></table></div>
   </section>
 
   <div class="two" id="backtest">
@@ -258,7 +259,7 @@ function table(){
   const rows=rowsNow().filter(r=>(!cap||band(r.mcap)===cap)&&(!q||String(r.name).toLowerCase().includes(q)||String(r.symbol).toLowerCase().includes(q)));
   $("radarMeta").textContent=`${mode==="top"?"Top "+D.radar.length:"All "+num(rows.length,0)} · latest results ${D.radar[0]?.fy||""} · run ${D.date}${D.runtime_min?" · "+num(D.runtime_min,0)+" min":""}`;
   $("body").innerHTML=rows.slice(0,limit).map(r=>`<tr class="row" data-s="${esc(r.symbol)}"><td class="l small">${r.rank}</td>
-      <td class="l"><div class="stk"><div class="mono">${esc(ini(r.symbol,r.name))}</div><div><b>${esc(r.symbol)}</b><span>${esc(r.name)}</span></div></div></td>
+      <td class="l"><div class="stk"><div class="mono">${esc(ini(r.symbol,r.name))}</div><div><b>${esc(r.symbol)}<span class="bought" data-held="${esc(r.symbol)}" style="display:${window.HELD&&HELD.has(r.symbol)?"inline-block":"none"}">Bought</span></b><span>${esc(r.name)}</span></div></div></td>
       <td><span class="score">${num(r.score,0)}</span><span class="bar"><i style="width:${r.score}%"></i></span></td>
       <td>${num(r.mcap,0)}</td><td>${num(r.pe)}</td><td>${pc(r.roce)}</td><td>${pc(r.s3)}</td><td>${pc(r.p3)}</td>
       <td class="tr"><div class="chips">${r.good.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}${r.weak.map(s=>`<span class="chip w">${esc(s)}</span>`).join("")}</div></td></tr>`).join("")
@@ -378,7 +379,11 @@ async function paper(){
   if(!P){$("paper").style.display="none";return}
   const inv=P.per_stock*P.holdings.length,last=H.length?H[H.length-1]:null,val=last?last.portfolio:inv;
   const ret=v=>ok(v)?(v>=inv?"+":"")+num((v/inv-1)*100,2)+"%":"–";
-  $("ppMeta").textContent=`${P.name} · frozen ${P.buy_date} · updated ${String(P.updated||"pending").slice(0,16).replace("T"," ")}`;
+  window.HELD=new Set(P.holdings.map(h=>h.symbol));document.querySelectorAll("[data-held]").forEach(e=>{if(HELD.has(e.dataset.held))e.style.display="inline-block"});
+  const upd=P.updated?new Date(P.updated).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST":"pending";
+  const gain=val-inv;
+  $("ppLine").innerHTML=`Bought ${P.holdings.length} stocks on ${new Date(P.buy_date).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}, ₹1 lakh each. Now worth <b>₹${num(val,0)}</b> <b style="color:${gain>=0?"var(--green)":"var(--red)"}">(${gain>=0?"+":"−"}₹${num(Math.abs(gain),0)}, ${ret(val)})</b>.`;
+  $("ppMeta").textContent=`prices updated ${upd} · checked 11:45 and 16:45 IST on trading days`;
   const bn=Object.keys(P.benchmarks);
   $("ppKpis").innerHTML=[["Invested","₹"+num(inv,0),""],["Value now","₹"+num(val,0),last?last.date:"first close pending"],["Portfolio",ret(val),"since "+P.buy_date],
     ...bn.map(b=>[b,ret(last?.[b]),"same ₹"+num(inv/1e5,0)+" L"]),["Days tracked",num(H.length,0),"trading days"]]

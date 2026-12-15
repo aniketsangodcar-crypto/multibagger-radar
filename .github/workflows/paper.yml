@@ -2,6 +2,7 @@ name: Paper portfolio
 
 on:
   schedule:
+    - cron: "15 6 * * 1-5"     # 11:45 IST on weekdays, mid-session
     - cron: "15 11 * * 1-5"    # 16:45 IST on weekdays, after the close
   push:
     paths: ["docs/data/paper/portfolio.json", "scripts/paper.py"]
