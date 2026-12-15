@@ -166,7 +166,8 @@ footer{padding:22px 36px;font-size:12.5px;color:var(--ink-3)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .cc{background:var(--card);border-radius:12px;padding:15px;box-shadow:0 1px 0 var(--line-2)}
 .cc h4{font-size:15px;font-weight:700;margin:0 0 2px}.cc p{margin:0 0 6px;font-size:12.5px;color:var(--ink-3)}
-.cc svg{width:100%;height:auto;display:block}
+.cc svg,#ppChart svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--f);font-variant-numeric:tabular-nums}
 .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .wide{grid-column:1/-1}
 .trow{display:grid;grid-template-columns:150px 70px 1fr 150px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
@@ -416,28 +417,32 @@ function past(){
 const C={g:"#3D4FD6",g2:"#AEB8F2",w:"#E0A23B",ink:"#0F1C2E",mut:"#B7C0CC",up:"#087F5B"};
 const yr=l=>String(l).replace(/^[A-Za-z]{3} /,"’").replace(/^’20/,"’");
 function axis(min,max){const r=max-min||1,st=Math.pow(10,Math.floor(Math.log10(r/3))),s=[1,2,5,10].map(k=>k*st).find(k=>r/k<=5)||st*10,out=[];for(let v=Math.ceil(min/s)*s;v<=max+1e-9;v+=s)out.push(v);return out}
-function bars(series,{h=180,pct=false}={}){
+let CW=560;
+const FS=11.5,lbw=t=>[...String(t)].reduce((w,c)=>w+FS*(c==="%"?.9:c==="₹"?.7:",.".includes(c)?.32:c==="−"||c==="-"?.5:.62),0);
+const xa=(i,n)=>i===0?"start":i===n-1?"end":"middle";
+function bars(series,{h=180,pct=false,w}={}){
   const L=series[0].data.map(d=>d[0]);if(!L.length)return'<p class="small">No data</p>';
   const vals=series.flatMap(s=>s.data.map(d=>d[1]).filter(ok)),mx=Math.max(0,...vals),mn=Math.min(0,...vals);
-  const W=600,pl=44,pb=22,pt=8,iw=W-pl-8,ih=h-pb-pt,bw=iw/L.length,sy=v=>pt+(mx-v)/((mx-mn)||1)*ih,n=series.length;
-  let g=axis(mn,mx).map(v=>`<line x1="${pl}" x2="${W-8}" y1="${sy(v)}" y2="${sy(v)}" stroke="#E6EBF0"/><text x="${pl-6}" y="${sy(v)+3}" font-size="10" text-anchor="end" fill="#7D8A9B">${num(v,0)}${pct?"%":""}</text>`).join("");
+  const ax=axis(mn,mx),lab=v=>num(v,0)+(pct?"%":""),W=Math.max(260,Math.round(w||CW)),pl=Math.ceil(Math.max(...ax.map(v=>lbw(lab(v)))))+10,pb=24,pt=8,iw=W-pl-6,ih=h-pb-pt,bw=iw/L.length,sy=v=>pt+(mx-v)/((mx-mn)||1)*ih,n=series.length;
+  let g=ax.map(v=>`<line x1="${pl}" x2="${W-6}" y1="${sy(v)}" y2="${sy(v)}" stroke="#E6EBF0"/><text x="${pl-8}" y="${sy(v)+4}" font-size="${FS}" text-anchor="end" fill="#617085">${lab(v)}</text>`).join("");
   series.forEach((s,k)=>s.data.forEach((d,i)=>{if(!ok(d[1]))return;const x0=pl+i*bw+bw*.15+k*(bw*.7/n),y0=sy(Math.max(d[1],0)),y1=sy(Math.min(d[1],0));
     g+=`<rect x="${x0}" y="${y0}" width="${bw*.7/n}" height="${Math.max(1,y1-y0)}" rx="2" fill="${d[1]<0?C.w:s.color}"><title>${esc(s.name)} ${esc(d[0])}: ${num(d[1],1)}</title></rect>`}));
-  g+=L.map((l,i)=>i%Math.ceil(L.length/8)===0?`<text x="${pl+i*bw+bw/2}" y="${h-6}" font-size="10" text-anchor="middle" fill="#7D8A9B">${esc(yr(l))}</text>`:"").join("");
-  return `<svg viewBox="0 0 ${W} ${h}">${g}</svg>`+legend(series);
+  const bstep=Math.ceil(L.length/Math.max(2,Math.floor(iw/52)));
+  g+=L.map((l,i)=>i%bstep===0?`<text x="${pl+i*bw+bw/2}" y="${h-6}" font-size="${FS}" text-anchor="middle" fill="#617085">${esc(yr(l))}</text>`:"").join("");
+  return `<svg viewBox="0 0 ${W} ${h}" role="img">${g}</svg>`+legend(series);
 }
-function lines(series,{h=180,pct=false,dates=false,zero}={}){
+function lines(series,{h=180,pct=false,dates=false,zero,w,fmt,xfmt}={}){
   const L=series[0].data.map(d=>d[0]);if(!L.length)return'<p class="small">No data</p>';
   const vals=series.flatMap(s=>s.data.map(d=>d[1]).filter(ok));if(!vals.length)return'<p class="small">No data</p>';
   let mx=Math.max(...vals),mn=Math.min(...vals);if(!pct&&!dates&&zero!==false)mn=Math.min(0,mn);if(zero===false){const pad=(mx-mn)*.1||mx*.01;mx+=pad;mn-=pad}
-  const W=600,pl=44,pb=22,pt=8,iw=W-pl-8,ih=h-pb-pt,sx=i=>pl+i/(Math.max(L.length-1,1))*iw,sy=v=>pt+(mx-v)/((mx-mn)||1)*ih;
-  let g=axis(mn,mx).map(v=>`<line x1="${pl}" x2="${W-8}" y1="${sy(v)}" y2="${sy(v)}" stroke="#E6EBF0"/><text x="${pl-6}" y="${sy(v)+3}" font-size="10" text-anchor="end" fill="#7D8A9B">${num(v,v<10?1:0)}${pct?"%":""}</text>`).join("");
+  const ax=axis(mn,mx),lab=fmt||(v=>num(v,v<10?1:0)+(pct?"%":"")),W=Math.max(260,Math.round(w||CW)),pl=Math.ceil(Math.max(...ax.map(v=>lbw(lab(v)))))+10,pb=24,pt=10,pr=8,iw=W-pl-pr,ih=h-pb-pt,sx=i=>pl+i/(Math.max(L.length-1,1))*iw,sy=v=>pt+(mx-v)/((mx-mn)||1)*ih;
+  let g=ax.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${sy(v)}" y2="${sy(v)}" stroke="#E6EBF0"/><text x="${pl-8}" y="${sy(v)+4}" font-size="${FS}" text-anchor="end" fill="#617085">${lab(v)}</text>`).join("");
   series.forEach(s=>{let d="",on=false;s.data.forEach((p,i)=>{if(!ok(p[1])){on=false;return}d+=(on?"L":"M")+sx(i).toFixed(1)+" "+sy(p[1]).toFixed(1);on=true});
     g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>`;
     if(!dates)s.data.forEach((p,i)=>{if(ok(p[1]))g+=`<circle cx="${sx(i)}" cy="${sy(p[1])}" r="2.6" fill="${s.color}"><title>${esc(s.name)} ${esc(p[0])}: ${num(p[1],1)}</title></circle>`})});
-  const step=Math.ceil(L.length/(dates?7:8));
-  g+=L.map((l,i)=>i%step===0?`<text x="${sx(i)}" y="${h-6}" font-size="10" text-anchor="middle" fill="#7D8A9B">${esc(dates?String(l).slice(0,4):yr(l))}</text>`:"").join("");
-  return `<svg viewBox="0 0 ${W} ${h}">${g}</svg>`+legend(series);
+  const step=Math.ceil(L.length/Math.max(2,Math.floor(iw/(dates?60:56))));
+  g+=L.map((l,i)=>(i%step===0||i===L.length-1)&&!(i===L.length-1&&i%step!==0&&L.length-1-Math.floor((L.length-1)/step)*step<step/2)?`<text x="${sx(i)}" y="${h-6}" font-size="${FS}" text-anchor="${xa(i,L.length)}" fill="#617085">${esc(xfmt?xfmt(l):dates?String(l).slice(0,4):yr(l))}</text>`:"").join("");
+  return `<svg viewBox="0 0 ${W} ${h}" role="img">${g}</svg>`+legend(series);
 }
 const legend=S=>S.length>1?`<div class="lg">${S.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`:"";
 const align=(a,b)=>{const m=Object.fromEntries(b);return a.map(([l])=>[l,m[l]??null])};
@@ -463,7 +468,7 @@ async function openStock(sym){
    <div class="chips" style="margin-bottom:8px">${s.strengths.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}${s.watch.map(t=>`<span class="chip w">${esc(t)}</span>`).join("")}</div>
    <div class="links">${nse?`<a href="https://www.screener.in/company/${encodeURIComponent(nse)}/consolidated/" target="_blank" rel="noopener">Screener ↗</a><a href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(nse)}" target="_blank" rel="noopener">NSE ↗</a><a href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(nse)}" target="_blank" rel="noopener">TradingView ↗</a>`:`<a href="https://www.screener.in/company/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener">Screener ↗</a><a href="https://www.bseindia.com/stock-share-price/x/x/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener">BSE ↗</a>`}</div>
    <div class="cards">
-    <div class="cc wide"><h4>Share price</h4><p>Monthly close, split-adjusted (Yahoo Finance)</p>${lines([{name:"Price ₹",color:C.ink,data:price}],{h:190,dates:true})}</div>
+    ${(CW=Math.round(((Math.min(980,innerWidth)-44)-(innerWidth<600?0:14))/(innerWidth<600?1:2)-30),"")}<div class="cc wide"><h4>Share price</h4><p>Monthly close, split-adjusted (Yahoo Finance)</p>${lines([{name:"Price ₹",color:C.ink,data:price}],{h:190,w:innerWidth<600?CW:CW*2+14,dates:true})}</div>
     <div class="cc"><h4>Sales &amp; net profit</h4><p>₹ Cr, by financial year</p>${bars([{name:"Sales",color:C.g2,data:H.sales},{name:"Net profit",color:C.g,data:align(H.sales,H.net_profit)}])}</div>
     <div class="cc"><h4>Margins &amp; returns</h4><p>Operating margin, net margin and ROCE, %</p>${lines([{name:"Op. margin",color:C.g,data:H.opm},{name:"Net margin",color:C.g2,data:npm},{name:"ROCE",color:C.w,data:align(H.opm,H.roce)}],{pct:true})}</div>
     <div class="cc"><h4>Cash flow vs profit</h4><p>Is profit turning into cash? ₹ Cr</p>${bars([{name:"Net profit",color:C.g2,data:align(H.cfo,H.net_profit)},{name:"Cash from operations",color:C.g,data:H.cfo},{name:"Free cash flow",color:C.ink,data:align(H.cfo,H.fcf)}])}</div>
@@ -504,7 +509,10 @@ async function paper(){
   $("ppKpis").innerHTML=bn.map(b=>`<div class="bm"><span>${esc(b)}, same ₹${num(inv/1e5,0)} L</span><b>${ret(last?.[b])}</b></div>`).join("")
     +bn.slice(0,1).map(b=>ok(diff(b))?`<div class="bm"><span>Portfolio vs ${esc(b)}</span><b style="color:${diff(b)>=0?"#5FD3A6":"#FF9C92"}">${diff(b)>=0?"+":"−"}${num(Math.abs(diff(b)),2)} pts</b></div>`:"").join("")
     +`<div class="bm"><span>Trading days tracked</span><b>${num(H.length,0)}</b></div>`;
-  $("ppChart").innerHTML=H.length>1?lines([{name:"Paper portfolio",color:C.g,data:H.map(r=>[r.date.slice(5),r.portfolio])},...bn.map((b,i)=>({name:b,color:i?C.w:C.mut,data:H.map(r=>[r.date.slice(5),r[b]??null])}))],{h:200,dates:false,pct:false,zero:false}):'<p class="small" style="padding:30px 0;text-align:center">The chart starts after the second trading day.</p>';
+  const lakh=v=>"₹"+(v/1e5).toFixed(Math.abs(mx_-mn_)<2e4?2:1)+"L",dmy=d=>new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+  const vs=H.flatMap(r=>[r.portfolio,...bn.map(b=>r[b])]).filter(ok),mx_=Math.max(...vs),mn_=Math.min(...vs);
+  const drawPP=()=>{$("ppChart").innerHTML=H.length>1?lines([{name:"Paper portfolio",color:C.g,data:H.map(r=>[r.date,r.portfolio])},...bn.map((b,i)=>({name:b,color:i?C.w:C.mut,data:H.map(r=>[r.date,r[b]??null])}))],{h:230,zero:false,w:$("ppChart").clientWidth,fmt:lakh,xfmt:dmy}):'<p class="small" style="padding:30px 0;text-align:center">The chart starts after the second trading day.</p>'};
+  drawPP();let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(drawPP,150)});
   $("ppBody").innerHTML=P.holdings.map(h=>`<tr class="row" data-s="${esc(h.symbol)}"><td class="l"><div class="stk"><div class="mono">${esc(ini(h.symbol,h.name))}</div><div><b>${esc(h.symbol)}</b><span>${esc(h.name)}</span></div></div></td>
     <td>${esc(h.bought_on||"pending")}</td><td>${num(h.buy_price,2)}</td><td>${num(h.qty,0)}</td><td>${num(h.last_price,2)}</td><td>${num(h.value,0)}</td>
     <td class="${(h.pnl||0)>=0?"hit":""}" style="${(h.pnl||0)<0?"color:var(--warn)":""}">${ok(h.pnl)?(h.pnl>=0?"+":"")+num(h.pnl,0):"–"}</td><td><span class="upx ${(h.pnl_pct||0)<0?"neg":""}" style="${ok(h.pnl_pct)?"":"display:none"}">${ok(h.pnl_pct)?(h.pnl_pct>=0?"+":"")+num(h.pnl_pct,2)+"%":""}</span></td></tr>`).join("");
