@@ -184,6 +184,12 @@ footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:v
     <div class="tw"><table><thead><tr><th class="l">Run</th><th class="l">Rules</th><th>Tracked</th><th>Picks median</th><th>Market median</th><th>Picks up</th><th>Best</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
   </section>
 
+  <section class="panel" id="prereg">
+    <div class="ph"><h3>🔒 Pre-registered test</h3><span class="sp"></span><span class="small" id="prMeta"></span>
+      <p>The picking rules are frozen with a fingerprint. Years already seen while building the radar can't prove anything, so every later year is a locked test: its result is written once, the first time its 3-year outcome is known, and never rewritten. Changing the rules needs a public re-registration, listed below.</p></div>
+    <div id="prBody" style="padding:4px 18px 16px"></div>
+  </section>
+
   <section class="panel" id="bias">
     <div class="ph"><h3>🧭 How bias is handled</h3></div>
     <div class="tw"><table><thead><tr><th class="l">Bias</th><th class="l">What the radar does</th><th class="l">Status</th></tr></thead><tbody>
@@ -235,10 +241,10 @@ async function load(f){
 }
 function kpis(){
   const t=D.backtest.test,avg=k=>{const v=t.map(e=>e[k]).filter(ok);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null},hit=avg("top_hit_rate"),base=avg("base_rate");
-  const sg=v=>ok(v)?(v>=0?"+":"")+num(v,1)+" pts":"–",pos=t.filter(e=>(e.alpha_cagr||0)>0).length;
+  const sg=v=>ok(v)?(v>=0?"+":"")+num(v,1)+" pts":"–",pos=t.filter(e=>(e.alpha_cagr_net??e.alpha_cagr??0)>0).length;
   $("kpis").innerHTML=[["Companies scanned",num(D.universe.records,0),`incl. ${num(D.universe.delisted_records||0,0)} delisted · ${num(D.universe.passed_gates_today,0)} pass the gates today`],
-    ["Picks' yearly return",pc(avg("cagr_top"))+` <small>top ${D.settings.top_n}</small>`,`equal-weight, ${D.settings.horizon_years}-yr hold · quality stocks ${pc(avg("cagr_quality"))} · all tradeable ${pc(avg("cagr_market"))}`],
-    ["Edge over quality stocks",sg(avg("alpha_cagr"))+` <small>a year</small>`,`ahead in ${pos} of ${t.length} test years · rank IC ${ok(avg("rank_ic"))?num(avg("rank_ic"),2):"–"} (0 = no skill)`],
+    ["Picks' yearly return",(ok(avg("cagr_top_net"))?pc(avg("cagr_top_net"))+` <small>after costs &amp; tax</small>`:pc(avg("cagr_top"))),`before costs ${pc(avg("cagr_top"))} · quality stocks ${pc(avg("cagr_quality_net")??avg("cagr_quality"))} · all tradeable ${pc(avg("cagr_market_net")??avg("cagr_market"))} (same costs)${D.costs?` · ${D.costs.round_trip_pct}% round trip, ${D.costs.ltcg_tax_pct}% LTCG`:""}`],
+    ["Edge over quality stocks",sg(avg("alpha_cagr_net")??avg("alpha_cagr"))+` <small>a year</small>`,`ahead in ${pos} of ${t.length} test years · rank IC ${ok(avg("rank_ic"))?num(avg("rank_ic"),2):"–"} (0 = no skill)`],
     ["Multibagger hit rate",pc(hit),`random quality pick ${pc(base)} (90% of random sets: ${pc(avg("random_hit_lo"))}–${pc(avg("random_hit_hi"))}) · lost half: picks ${pc(avg("blowup_top"))} vs all ${pc(avg("blowup_all"))}`]]
    .map(([a,b,c])=>`<div class="kpi"><div class="t">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
 }
@@ -383,7 +389,17 @@ async function paper(){
     <td class="${(h.pnl||0)>=0?"hit":""}" style="${(h.pnl||0)<0?"color:var(--warn)":""}">${ok(h.pnl)?(h.pnl>=0?"+":"")+num(h.pnl,0):"–"}</td><td><span class="upx ${(h.pnl_pct||0)<0?"neg":""}" style="${ok(h.pnl_pct)?"":"display:none"}">${ok(h.pnl_pct)?(h.pnl_pct>=0?"+":"")+num(h.pnl_pct,2)+"%":""}</span></td></tr>`).join("");
   document.querySelectorAll("#ppBody tr.row").forEach(t=>t.onclick=()=>openStock(t.dataset.s));
 }
-function render(){paper();diag();document.querySelectorAll(".hz").forEach(e=>e.textContent=D.settings.horizon_years);kpis();table();backtest();weights();past();ledger()}
+function prereg(){
+  const R=D.prereg;if(!R){$("prereg").style.display="none";return}
+  $("prMeta").textContent=`fingerprint ${R.pick_hash}`;
+  const st=!R.registered?'<b style="color:var(--warn)">Not registered yet</b>':R.frozen?`<b class="hit">✓ Rules match the registration of ${esc(R.registered_on)}</b>`:`<b style="color:var(--warn)">✗ Rules changed since ${esc(R.registered_on)} without re-registering — results below are not a clean test</b>`;
+  const H=Object.values(R.holdout||{}),nx=R.next_holdout;
+  const hold=H.length?`<div class="tw"><table><thead><tr><th class="l">Locked year</th><th>Revealed</th><th>Picks a year (after costs)</th><th>Quality stocks</th><th>Edge</th><th>Hit rate</th><th>Clean?</th></tr></thead><tbody>${H.map(e=>`<tr><td class="l">${e.vintage}</td><td>${esc(e.revealed_on)}</td><td>${pc(e.cagr_top_net)}</td><td>${pc(e.cagr_quality_net)}</td><td>${num(e.alpha_cagr_net,1)}</td><td>${pc(e.top_hit_rate)}</td><td>${e.clean?"✓":"✗ rules had changed"}</td></tr>`).join("")}</tbody></table></div>`
+    :`<p class="small" style="text-transform:none">No locked year revealed yet. The first, picks made on 1 July ${nx}, is scored after its ${D.settings.horizon_years}-year outcome on 1 July ${nx+D.settings.horizon_years}. Until then the forward record and the paper portfolio are the only clean evidence.</p>`;
+  $("prBody").innerHTML=`<p>${st}</p><p class="small" style="text-transform:none">Seen while building: ${R.seen_vintages.join(", ")}</p>${hold}
+    <p class="small" style="text-transform:none;margin-top:10px"><b>Registrations</b><br>${(R.history||[]).map(h=>`${esc(h.date)} · ${esc(h.pick_hash)} — ${esc(h.reason)}`).join("<br>")}</p>`;
+}
+function render(){prereg();paper();diag();document.querySelectorAll(".hz").forEach(e=>e.textContent=D.settings.horizon_years);kpis();table();backtest();weights();past();ledger()}
 document.querySelectorAll(".tabs2 .seg").forEach(b=>b.onclick=()=>{mode=b.dataset.m;limit=100;document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x===b));table()});
 $("q").oninput=()=>{if($("q").value&&mode==="top"){mode="all";document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x.dataset.m==="all"))}limit=100;table()};
 $("fCap").onchange=table;$("more").onclick=()=>{limit+=100;table()};

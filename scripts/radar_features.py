@@ -186,7 +186,10 @@ def features_at(rec: dict, fy_year: int | None, mcap_t0: float | None,
     ec_i, ec_3 = bsm["equity_capital"].get(lab), bsm["equity_capital"].get(L[i - 3]) if i >= 3 else None
     f["dilution3"] = (ec_i / ec_3 - 1) * 100 if _ok(ec_i) and _ok(ec_3) and ec_3 > 0 else None
     y = _year(lab)
-    prom = [v for l, v in prom_m.items() if _year(l) in (y, (y or 0) - 1)]
+    # shareholding known by the decision date: in a backtest only quarters up to March of
+    # the decision year (the June quarter is filed after 1 July)
+    seen = (lambda l: (_year(l), MONTHS.get((l or "")[:3], 3)) <= (fy_year, 3)) if fy_year else (lambda l: True)
+    prom = [v for l, v in prom_m.items() if _year(l) in (y, (y or 0) - 1) and seen(l)]
     f["promoter"] = prom[-1] if prom else None
     ta = bsm["total_assets"].get(lab)
     f["asset_turn"] = sales_i / ta if _ok(sales_i) and _ok(ta) and ta > 0 else None

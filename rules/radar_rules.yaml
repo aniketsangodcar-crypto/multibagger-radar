@@ -10,7 +10,8 @@ run:
   delisted_share_of_budget: 0.25 # part of the budget for delisted/suspended companies
 
 backtest:
-  vintages: [2017, 2018, 2019, 2020, 2021, 2022, 2023]   # decision dates: 1 July of each year
+  vintages_from: 2017             # decision dates: 1 July of each year from here, while the outcome is known
+  vintages: [2017, 2018, 2019, 2020, 2021, 2022, 2023]   # years seen so far (the run extends this automatically)
   horizon_years: 3               # outcome window; 3 years lets the test be done "in real time"
   target_multiple: 3             # used when label_mode is absolute
   label_mode: relative           # relative = judged against the market of the same years
@@ -91,3 +92,7 @@ model:
 
 output:
   radar_size: 50
+
+costs:                            # reporting only - turns gross returns into what an investor keeps
+  round_trip_pct: 1.0             # brokerage + STT + stamp duty + exchange fees + slippage, buy and sell (small caps)
+  ltcg_tax_pct: 12.5              # long-term capital gains tax on profits (held > 1 year); losses not offset

@@ -292,7 +292,15 @@ def _cagr(x, years):
     return round((float(x) ** (1 / years) - 1) * 100, 1) if _ok(x) and x > 0 else None
 
 
-def evaluate_one(d, top_n, trained_on, years=3):
+def net_multiple(ret, costs):
+    """What an investor keeps per rupee: round-trip costs, then tax on any gain."""
+    if not costs or not _ok(ret):
+        return ret
+    r = ret * (1 - costs.get("round_trip_pct", 0) / 100)
+    return 1 + (r - 1) * (1 - costs.get("ltcg_tax_pct", 0) / 100) if r > 1 else r
+
+
+def evaluate_one(d, top_n, trained_on, years=3, costs=None):
     d = d.sort_values("score", ascending=False)
     top = d.head(top_n)
     base = d["label"].mean()
@@ -304,9 +312,13 @@ def evaluate_one(d, top_n, trained_on, years=3):
              "alpha_cagr": (round(_cagr(ew_top, years) - _cagr(ew_all, years), 1)
                             if _cagr(ew_top, years) is not None and _cagr(ew_all, years) is not None else None),
              "rank_ic": round(float(d["score"].rank().corr(d["ret"].rank())), 3),
+             "cagr_top_net": _cagr(float(top["ret"].map(lambda r: net_multiple(r, costs)).mean()), years),
+             "cagr_quality_net": _cagr(float(d["ret"].map(lambda r: net_multiple(r, costs)).mean()), years),
              # hit rate a random pick of the same size gets 90% of the time (5th..95th pct)
              "random_hit_lo": round(float(np.percentile(boot, 5)) * 100, 1),
              "random_hit_hi": round(float(np.percentile(boot, 95)) * 100, 1)}
+    if extra["cagr_top_net"] is not None and extra["cagr_quality_net"] is not None:
+        extra["alpha_cagr_net"] = round(extra["cagr_top_net"] - extra["cagr_quality_net"], 1)
     return {"vintage": int(d["vintage"].iloc[0]), "trained_on": trained_on, "stocks": int(len(d)),
             "delisted_in_set": int(d["delisted"].sum()), "ended_early": int(d["ended_early"].sum()),
             "base_rate": round(base * 100, 1), "top_hit_rate": round(top["label"].mean() * 100, 1),
@@ -336,7 +348,7 @@ def walk_forward(hist, cols, rr):
         test = hist[hist["vintage"] == y].copy()
         test["score"] = score(fit(train, cols, rr), test, cols)
         results.append(evaluate_one(test, bt["top_n"], [int(v) for v in known] if rr["model"].get("mode") != "factor" else [],
-                                    bt["horizon_years"]))
+                                    bt["horizon_years"], rr.get("costs")))
         top = test.sort_values("score", ascending=False).head(15)
         past.append({"vintage": int(y), "picks": [
             {"symbol": r.symbol, "name": r.name, "ret": round(r.ret, 2),
@@ -407,9 +419,13 @@ def main(argv=None) -> int:
     rules_text = RADAR_RULES.read_text(encoding="utf-8")
     rr = yaml.safe_load(rules_text)
     rules_hash = hashlib.sha1(rules_text.encode()).hexdigest()[:8]
+    import prereg
+    rr["backtest"]["vintages"] = prereg.vintages(rr)
+    pre = prereg.status(rr)
     cfg = load_rules()
     t0 = time.time()
-    log.info("=== Multibagger Radar %s (rules %s) ===", date, rules_hash)
+    log.info("=== Multibagger Radar %s (rules %s, pick hash %s, %s) ===", date, rules_hash, pre["pick_hash"],
+             "matches pre-registration" if pre["frozen"] else "NOT the pre-registered rules")
 
     delisted = set()
     if a.demo:
@@ -461,6 +477,7 @@ def main(argv=None) -> int:
     blow_all = (hist.groupby("vintage")["ret"].apply(lambda r: (r < 0.5).mean()) * 100).round(1).to_dict()
     med_all = hist.groupby("vintage")["ret"].median().round(2).to_dict()
     ew_all = hist.groupby("vintage")["ret"].mean().to_dict()
+    ew_all_net = hist.groupby("vintage")["ret"].apply(lambda r: r.map(lambda x: net_multiple(x, rr.get("costs"))).mean()).to_dict()
     hist = hist[hist["quality"]].reset_index(drop=True)
     log.info("Quality gate: %d of %d stock-years kept", len(hist), gated_rows)
     if hist.empty or hist["label"].sum() < 5:
@@ -482,6 +499,7 @@ def main(argv=None) -> int:
         e["blowup_all"] = blow_all.get(e["vintage"])        # share that lost half or more
         e["median_ret_market"] = med_all.get(e["vintage"])
         e["cagr_market"] = _cagr(ew_all.get(e["vintage"]), bt["horizon_years"])
+        e["cagr_market_net"] = _cagr(ew_all_net.get(e["vintage"]), bt["horizon_years"])
     compare = []
     if rr["model"].get("compare_with"):
         import copy
@@ -502,6 +520,7 @@ def main(argv=None) -> int:
         log.error("Walk-forward produced no test years")
         return 1
 
+    holdout = prereg.lock_holdout(wf, pre, date)["vintages"] if not a.demo else {}
     final = fit(hist, cols, rr)
     coefs = dict(zip(cols, final.coef_[0]))
     hist["score_final"] = score(final, hist, cols)
@@ -549,7 +568,10 @@ def main(argv=None) -> int:
                      "backtest_ended_early": int(hist["ended_early"].sum()),
                      "backtest_before_quality": int(gated_rows),
                      "multibaggers_in_history": int(hist["label"].sum())},
-        "backtest": {"test": wf, "past_picks": past, "compare": compare,
+        "prereg": {**pre, "holdout": holdout},
+        "costs": rr.get("costs"),
+        "backtest": {"test": [e for e in wf if e["vintage"] not in pre["holdout_vintages"]],
+                     "past_picks": past, "compare": compare,
                      "model": rr["model"].get("mode"), "groups": rr["model"].get("groups")},
         "diagnostics": diag, "quality": rr["quality"],
         "weights": sorted([{"feature": c, "label": FEATURES[c][0] if w >= 0 else FEATURES[c][1],

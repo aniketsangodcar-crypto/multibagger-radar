@@ -1,0 +1,18 @@
+{
+ "registrations": [
+  {
+   "date": "2026-12-15",
+   "pick_hash": "92b52b3e02",
+   "reason": "First registration: fixed equal-weight factor score (momentum, value, size, efficiency), quality gate with promoter/dilution as soft penalties, promoter look-ahead fixed. Vintages 2017-2023 were seen while building it; 2024 onward is the locked holdout.",
+   "seen_vintages": [
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023
+   ]
+  }
+ ]
+}
