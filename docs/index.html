@@ -3,214 +3,327 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Multibagger Radar · Indian Stock Screener</title>
+<title>Multibagger Radar — Indian stock screener</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#f5f3ee;--paper-2:#f7f6f2;--card:#fff;--ink:#20211f;--ink-2:#62645f;--ink-3:#85867f;--line:#e5e2da;--line-2:#d5d1c7;
---band:#22231f;--green:#24765b;--green-bg:#eaf3ed;--green-line:#c4dfd1;--warn:#a56a35;--warn-bg:#f7efe5;--warn-line:#ead6c0;
---red:#b44b42;--shadow:0 2px 10px #29261d08;
---f-head:"Bricolage Grotesque",Inter,-apple-system,"Segoe UI",sans-serif;
---f-body:Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
---f-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--r:13px}
+/* Ledger navy on slate mist. One accent: radar indigo, used only for the score and the sweep. */
+:root{
+  --mist:#EDF0F3;--card:#fff;--sunk:#F5F7F9;
+  --ink:#0F1C2E;--ink-2:#4A586B;--ink-3:#617085;
+  --line:#E1E6EC;--line-2:#CDD5DE;
+  --indigo:#3D4FD6;--indigo-2:#E9EBFB;
+  --green:#06714F;--green-bg:#E5F4EE;--green-line:#BFE3D3;
+  --red:#C8372D;--red-bg:#FBEAE8;
+  --warn:#8F560B;--warn-bg:#FBF1E2;--warn-line:#EED6B0;
+  --f:"Schibsted Grotesk",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+  --side:232px}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 var(--f-body)}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--mist);color:var(--ink);font:15px/1.5 var(--f);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-nav{background:var(--band);color:#fff;position:sticky;top:0;z-index:10;box-shadow:0 2px 12px #17181318}
-.nav{max-width:1440px;margin:auto;height:58px;padding:0 24px;display:flex;align-items:center;gap:28px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
-.brand b{font:800 17px var(--f-head);display:block;line-height:1.1}
-.brand small{font:500 9px var(--f-mono);letter-spacing:2.2px;text-transform:uppercase;color:#a9aaa2}
-.tabs{display:flex;gap:4px;flex:1}
-.tabs a{font:500 13px var(--f-body);color:#c9c8c0;text-decoration:none;padding:8px 12px;border-radius:8px}
-.tabs a.on,.tabs a:hover{background:#30312c;color:#fff}
-.upd{display:flex;align-items:center;gap:8px;font:500 11px var(--f-mono);color:#c9c8c0;border:1px solid #3a3b35;border-radius:8px;padding:6px 10px}
-.upd select{background:transparent;color:#fff;border:0;font:inherit}.upd option{color:#111}
-.wrap{max-width:1440px;margin:auto;padding:0 24px 48px}
-.hero{position:relative;padding:38px 0 22px;overflow:hidden}
-.hero h1{font:800 clamp(32px,4.6vw,52px)/1 var(--f-head);letter-spacing:-.045em;margin:0}
-.hero h2{font:600 clamp(18px,2.2vw,24px)/1.25 var(--f-head);color:var(--green);margin:8px 0 12px;letter-spacing:-.015em;max-width:820px}
-.hero p{max-width:760px;color:var(--ink-2);margin:0}
-.hero .wm{position:absolute;right:0;top:-60px;font:800 260px/1 var(--f-head);color:#ebe8e0;letter-spacing:-.06em;z-index:-1}
-.demo{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line);font:500 11px var(--f-mono)}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:4px 0 22px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
-.kpi .t{font:600 14px var(--f-head)}
-.kpi .v{font:800 32px/1.1 var(--f-head);letter-spacing:-.03em;margin:6px 0 2px}
-.kpi .v small{font:500 13px var(--f-mono);color:var(--ink-3);letter-spacing:0}
-.kpi .s{color:var(--ink-3);font-size:12.5px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:18px}
-.ph{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.ph h3{font:800 20px var(--f-head);margin:0;letter-spacing:-.02em}
-.ph p{margin:0;color:var(--ink-3);font-size:12.5px;flex-basis:100%}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;border-radius:4px}
+button,select,input{font:inherit;color:inherit}
+
+/* shell */
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--ink);color:#C9D2DE;display:flex;flex-direction:column;padding:22px 16px 18px;gap:22px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#fff;padding:0 6px}
+.brand b{font-weight:800;font-size:17px;letter-spacing:-.02em;line-height:1.1;display:block}
+.brand small{font-size:12px;color:#8C9AAE}
+.sweep{transform-origin:20px 20px;animation:sweep 2.4s cubic-bezier(.4,0,.2,1) .3s 1 both}
+@keyframes sweep{from{transform:rotate(-300deg);opacity:0}to{transform:rotate(0);opacity:1}}
+.tabs{display:flex;flex-direction:column;gap:2px}
+.tabs a{display:flex;justify-content:space-between;align-items:center;text-decoration:none;font-size:14px;font-weight:500;color:#AEB9C8;padding:8px 10px;border-radius:8px}
+.tabs a:hover{color:#fff;background:#1B2B42}
+.tabs a.on{color:#fff;background:#22344F;box-shadow:inset 2px 0 0 var(--indigo)}
+.tabs .grp{font-size:12px;color:#8494AA;padding:14px 10px 4px}
+.upd{margin-top:auto;display:grid;gap:6px;font-size:12.5px;color:#8C9AAE;padding:0 6px}
+.upd select{background:#1B2B42;border:1px solid #2C405D;color:#fff;border-radius:8px;height:34px;padding:0 8px}
+.side .disc{font-size:11.5px;line-height:1.45;color:#8494AA;padding:0 6px}
+
+.main{min-width:0;padding:30px 36px 56px;max-width:1240px}
+.top{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.035em;margin:0}
+.top p{margin:6px 0 0;color:var(--ink-2);max-width:66ch}
+.demo{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line);font-size:12px;font-weight:600}
+
+/* section headers carry the page's structure: portfolio, radar, evidence */
+.sect{display:flex;align-items:baseline;gap:14px;margin:44px 0 14px;flex-wrap:wrap}
+.sect h2{font-size:24px;font-weight:800;letter-spacing:-.025em;margin:0}
+.sect p{margin:0;color:var(--ink-3);font-size:14px;max-width:70ch}
+
+/* paper portfolio statement */
+.pf{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 1px 0 var(--line-2),0 12px 32px -18px #0F1C2E40}
+.pf-head{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.5fr);}
+.pf-stat{background:var(--ink);color:#fff;padding:26px 28px 24px;display:flex;flex-direction:column;gap:4px}
+.pf-stat .lb{font-size:13.5px;color:#9FAEC2}
+.pv{font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-.04em;line-height:1.05}
+.pg{font-size:16px;font-weight:600}.pg.up{color:#5FD3A6}.pg.dn{color:#FF9C92}
+.ps{font-size:13.5px;color:#9FAEC2;margin-top:10px;max-width:34ch}
+.bms{display:grid;gap:0;margin-top:18px;border-top:1px solid #23344C}
+.bm{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #23344C;font-size:14px}
+.bm span{color:#9FAEC2}.bm b{font-weight:600}
+.pf-chart{padding:20px 22px 10px;display:flex;flex-direction:column}
+.pf-chart .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.pf-chart h3{margin:0;font-size:16px;font-weight:700}
+.meta{font-size:12.5px;color:var(--ink-3)}
+#ppChart{margin-top:8px}
+#ppChart svg{width:100%;height:auto;display:block}
+
+/* panels */
+.panel{background:var(--card);border-radius:14px;box-shadow:0 1px 0 var(--line-2);overflow:hidden;margin-bottom:16px}
+.ph{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ph h3{font-size:17px;font-weight:700;margin:0;letter-spacing:-.01em}
+.ph p{margin:0;color:var(--ink-3);font-size:13.5px;flex-basis:100%;max-width:90ch}
 .ph .sp{flex:1}
-.sel{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:9px;padding:0 10px;height:36px;gap:6px}
-.sel span{font-weight:600;font-size:13px}.sel select{border:0;background:transparent;font:13px var(--f-body);height:100%}
-.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:0 12px;height:36px;background:#faf9f6;min-width:220px}
-.search input{border:0;outline:0;flex:1;font:14px var(--f-body);background:transparent}
+.small{font-size:12.5px;color:var(--ink-3)}
+
+/* controls */
+.tabs2{display:flex;gap:4px;padding:6px;background:var(--sunk);border-radius:10px;width:max-content}
+.seg{height:32px;border-radius:7px;border:0;background:transparent;font-size:13.5px;font-weight:600;padding:0 14px;cursor:pointer;color:var(--ink-2)}
+.seg:hover{color:var(--ink)}
+.seg.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0F1C2E26}
+.segs{display:flex;gap:4px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.segs .seg{background:var(--sunk)}.segs .seg.on{background:var(--ink);color:#fff;box-shadow:none}
+#more{background:var(--sunk);height:36px;padding:0 18px}
+.sel{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:9px;padding:0 10px;height:36px;gap:6px;background:var(--card)}
+.sel span{font-weight:600;font-size:13.5px}.sel select{border:0;background:transparent;font-size:13.5px;height:100%}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:9px;padding:0 12px;height:36px;background:var(--card);min-width:240px}
+.search input{border:0;outline:0;flex:1;font-size:14px;background:transparent}
+.search:focus-within{border-color:var(--indigo);box-shadow:0 0 0 3px var(--indigo-2)}
+
+/* tables */
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
-th{font:500 10px var(--f-mono);letter-spacing:.8px;text-transform:uppercase;color:var(--ink-3);text-align:right;padding:11px 10px;background:var(--paper-2);border-bottom:1px solid var(--line-2);white-space:nowrap}
-td{padding:10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:13.5px}
+th{font-size:12.5px;font-weight:600;color:var(--ink-3);text-align:right;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:14px}
+tbody tr:last-child td{border-bottom:0}
 th.l,td.l{text-align:left}
-tr.row{cursor:pointer} tr.row:hover td{background:#f6f8f4}
-.mono{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:800 11.5px var(--f-head);border:1px solid var(--line-2);background:var(--paper-2);flex:none}
-.stk{display:flex;gap:10px;align-items:center}.stk b{font:600 14px var(--f-head);display:block}.stk span{font-size:12px;color:var(--ink-3);display:block;max-width:210px;overflow:hidden;text-overflow:ellipsis}
-.score{font:800 17px var(--f-head)}
-.bar{display:inline-block;width:54px;height:5px;border-radius:3px;background:var(--line);vertical-align:middle;margin-left:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
-.chips{display:flex;gap:4px;flex-wrap:wrap;white-space:normal;justify-content:flex-start}
-.chip{font:500 10.5px var(--f-mono);padding:2px 7px;border-radius:6px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-line)}
-.chip.w{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}
-td.tr{text-align:left;min-width:260px}
-.small{font:500 10.5px var(--f-mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.5px}
-.detail>td{background:#f8f7f3;padding:0;text-align:left;white-space:normal}
-.dw{position:sticky;left:0;padding:18px 22px}
-.fgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 18px}
-.fgrid div{font-size:13px}.fgrid span{display:block;font:500 9.5px var(--f-mono);letter-spacing:.6px;text-transform:uppercase;color:var(--ink-3)}
-.two{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
-.vrow{display:grid;grid-template-columns:110px 1fr 120px;gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);font-size:13px}
+tr.row{cursor:pointer}tr.row:hover td{background:#F7F9FB}
+.mono{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--sunk);color:var(--ink-2);flex:none}
+.stk{display:flex;gap:11px;align-items:center}
+.stk b{font-weight:700;font-size:14.5px;display:block;letter-spacing:-.005em}
+.stk span{font-size:12.5px;color:var(--ink-3);display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.bought,.stk span.bought{display:inline-block;font-size:11px;font-weight:700;line-height:1;background:var(--green-bg);color:var(--green);padding:3px 7px;border-radius:999px;vertical-align:2px;margin-left:6px;max-width:none}
+/* the radar score: an indigo dial, the one bold element on the page */
+.dial{--v:0;width:42px;height:42px;border-radius:50%;display:inline-grid;place-items:center;background:conic-gradient(var(--indigo) calc(var(--v)*1%),var(--indigo-2) 0);vertical-align:middle}
+.dial b{width:32px;height:32px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px;font-weight:800}
+.score{font-weight:800;font-size:16px}
+.bar{display:inline-block;width:54px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-left:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--indigo)}
+.upx{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--green-bg);color:var(--green);font-weight:700;font-size:13px}
+.upx.neg{background:var(--red-bg);color:var(--red)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;white-space:normal;justify-content:flex-start}
+.chip{font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:var(--green-bg);color:var(--green)}
+.chip.w{background:var(--warn-bg);color:var(--warn)}
+td.tr{text-align:left;min-width:280px}
+.hit{color:var(--green);font-weight:700}.miss{color:var(--ink-3)}
+
+/* backtest KPIs: plain figures on the mist, separated by rules */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 16px;background:var(--card);border-radius:14px;box-shadow:0 1px 0 var(--line-2)}
+.kpi{padding:18px 20px}
+.kpi+.kpi{border-left:1px solid var(--line)}
+.kpi .t{font-size:13.5px;color:var(--ink-2);font-weight:600}
+.kpi .v{font-size:30px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:6px 0 4px}
+.kpi .v small{font-size:13px;font-weight:500;color:var(--ink-3);letter-spacing:0}
+.kpi .s{color:var(--ink-3);font-size:12.5px;line-height:1.45}
+
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.vrow{display:grid;grid-template-columns:110px 1fr 128px;gap:12px;align-items:center;padding:11px 20px;border-bottom:1px solid var(--line);font-size:13.5px}
 .vrow .bars{display:grid;gap:4px}
-.hb{height:9px;border-radius:5px;background:var(--line)}.hb i{display:block;height:100%;border-radius:5px}
-.tag{font:500 10px var(--f-mono);padding:1px 6px;border-radius:5px;background:var(--paper-2);color:var(--ink-3);border:1px solid var(--line-2);margin-left:6px}
-.tag.t{background:var(--green-bg);color:var(--green);border-color:var(--green-line)}
-.wrow{display:grid;grid-template-columns:170px 1fr 54px;gap:10px;align-items:center;padding:7px 18px;font-size:13px}
-.wbar{position:relative;height:10px;background:var(--paper-2);border-radius:5px}
+.hb{height:9px;border-radius:5px;background:var(--sunk)}.hb i{display:block;height:100%;border-radius:5px}
+.tag{font-size:11.5px;padding:1px 7px;border-radius:999px;background:var(--sunk);color:var(--ink-3);margin-left:6px}
+.tag.t{background:var(--green-bg);color:var(--green)}
+.wrow{display:grid;grid-template-columns:170px 1fr 54px;gap:10px;align-items:center;padding:7px 20px;font-size:13.5px}
+.wbar{position:relative;height:10px;background:var(--sunk);border-radius:5px}
 .wbar i{position:absolute;top:0;height:100%;border-radius:5px}
-.segs{display:flex;gap:6px;padding:12px 18px;border-bottom:1px solid var(--line)}
-.seg{height:32px;border-radius:8px;border:1px solid var(--line-2);background:var(--card);font:600 12.5px var(--f-body);padding:0 12px;cursor:pointer}
-.seg.on{background:var(--band);color:#fff;border-color:var(--band)}
-.hit{color:var(--green);font-weight:600}.miss{color:var(--ink-3)}
-.about{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
-.about div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;font-size:13px;color:var(--ink-2);box-shadow:var(--shadow)}
-.about b{display:block;font:600 15px var(--f-head);color:var(--ink);margin-bottom:4px}
-footer{border-top:1px solid var(--line);padding:20px 24px;font-size:12px;color:var(--ink-3);text-align:center}
-@media(max-width:1100px){.two{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.tabs{display:none}.fgrid{grid-template-columns:repeat(3,1fr)}.about{grid-template-columns:1fr}}
-@media(max-width:560px){.kpis{gap:10px}.kpi{padding:12px}.kpi .v{font-size:25px}.wrap{padding:0 14px 40px}.nav{padding:0 14px}.brand small{display:none}.fgrid{grid-template-columns:1fr 1fr}.vrow{grid-template-columns:70px 1fr 90px;padding:10px 12px}.wrow{grid-template-columns:120px 1fr 44px;padding:7px 12px}.hero .wm{font-size:160px}}
+
+/* method notes */
+.about{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:16px;background:var(--card);border-radius:14px;box-shadow:0 1px 0 var(--line-2)}
+.about div{padding:18px 20px;font-size:13.5px;color:var(--ink-2)}
+.about div+div{border-left:1px solid var(--line)}
+.about b{display:block;font-size:15px;color:var(--ink);margin-bottom:4px}
+footer{padding:22px 36px;font-size:12.5px;color:var(--ink-3)}
 
 /* deep-dive drawer */
-.ov{position:fixed;inset:0;background:#1a1a1680;z-index:50;display:none}
+.ov{position:fixed;inset:0;background:#0F1C2E66;z-index:50;display:none;backdrop-filter:blur(2px)}
 .ov.on{display:block}
-.dr{position:fixed;top:0;right:0;bottom:0;width:min(980px,100%);background:var(--paper);z-index:51;overflow-y:auto;transform:translateX(100%);transition:transform .2s;box-shadow:-10px 0 30px #0002}
+.dr{position:fixed;top:0;right:0;bottom:0;width:min(980px,100%);background:var(--mist);z-index:51;overflow-y:auto;transform:translateX(100%);transition:transform .22s cubic-bezier(.4,0,.2,1);box-shadow:-12px 0 40px #0F1C2E33}
 .dr.on{transform:none}
-.drh{position:sticky;top:0;background:var(--band);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;z-index:2}
-.drh b{font:800 20px var(--f-head);letter-spacing:-.02em}.drh small{font:500 11px var(--f-mono);color:#a9aaa2;letter-spacing:.8px}
-.drh .x{margin-left:auto;background:#30312c;border:0;color:#fff;border-radius:8px;width:34px;height:34px;font-size:18px;cursor:pointer}
-.drb{padding:18px 20px 40px}
+.drh{position:sticky;top:0;background:var(--ink);color:#fff;padding:16px 22px;display:flex;align-items:center;gap:12px;z-index:2}
+.drh b{font-size:21px;font-weight:800;letter-spacing:-.02em}.drh small{font-size:13px;color:#9FAEC2}
+.drh .x{margin-left:auto;background:#22344F;border:0;color:#fff;border-radius:9px;width:36px;height:36px;font-size:20px;cursor:pointer}
+.drb{padding:20px 22px 44px}
 .facts{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
-.fact{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
-.fact span{display:block;font:500 9.5px var(--f-mono);letter-spacing:.7px;text-transform:uppercase;color:var(--ink-3)}
-.fact b{font:800 19px var(--f-head);letter-spacing:-.02em}
+.fact{background:var(--card);border-radius:11px;padding:11px 13px;box-shadow:0 1px 0 var(--line-2)}
+.fact span{display:block;font-size:12px;color:var(--ink-3)}
+.fact b{font-size:19px;font-weight:800;letter-spacing:-.02em}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
-.links a{font:500 11.5px var(--f-mono);text-decoration:none;border:1px solid var(--line-2);border-radius:7px;padding:4px 9px;background:var(--card)}
+.links a{font-size:13px;font-weight:500;text-decoration:none;border:1px solid var(--line-2);border-radius:8px;padding:5px 10px;background:var(--card)}
+.links a:hover{border-color:var(--indigo);color:var(--indigo)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.cc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.cc h4{font:600 14px var(--f-head);margin:0 0 2px}.cc p{margin:0 0 6px;font-size:12px;color:var(--ink-3)}
+.cc{background:var(--card);border-radius:12px;padding:15px;box-shadow:0 1px 0 var(--line-2)}
+.cc h4{font-size:15px;font-weight:700;margin:0 0 2px}.cc p{margin:0 0 6px;font-size:12.5px;color:var(--ink-3)}
 .cc svg{width:100%;height:auto;display:block}
-.lg{display:flex;gap:12px;font:500 10.5px var(--f-mono);color:var(--ink-3);margin-top:4px}.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .wide{grid-column:1/-1}
-.trow{display:grid;grid-template-columns:150px 70px 1fr 150px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
-.trow .pb{height:7px;background:var(--paper-2);border-radius:4px;overflow:hidden}.trow .pb i{display:block;height:100%;background:var(--green)}
-.trow .pb.neg i{background:#dbb08c}
+.trow{display:grid;grid-template-columns:150px 70px 1fr 150px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.trow .pb{height:7px;background:var(--sunk);border-radius:4px;overflow:hidden}.trow .pb i{display:block;height:100%;background:var(--indigo)}
+.trow .pb.neg i{background:#E5B26B}
 .vint{display:flex;gap:8px;flex-wrap:wrap}
-.vc{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);min-width:110px}
-.vc b{font:800 18px var(--f-head)}.vc span{display:block;font:500 10px var(--f-mono);color:var(--ink-3)}
-.tabs2{display:flex;gap:6px;padding:12px 18px 0}
+.vc{border-radius:10px;padding:9px 13px;background:var(--card);min-width:110px;box-shadow:0 1px 0 var(--line-2)}
+.vc b{font-size:18px;font-weight:800}.vc span{display:block;font-size:12px;color:var(--ink-3)}
 .ld{padding:40px;text-align:center;color:var(--ink-3)}
-@media(max-width:700px){.facts{grid-template-columns:repeat(3,1fr)}.cards{grid-template-columns:1fr}.trow{grid-template-columns:110px 56px 1fr;}.trow .lb{display:none}}
-.bought,.stk span.bought{font:600 10px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--green);color:#fff;padding:3px 6px;border-radius:3px;vertical-align:2px;max-width:none;margin-left:4px}
+
+/* responsive: sidebar becomes a top bar */
+@media(max-width:1180px){.two{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}.about{grid-template-columns:1fr}.about div+div{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:1100px){.pf-head{grid-template-columns:1fr}}
+@media(max-width:960px){
+  .shell{grid-template-columns:minmax(0,1fr)}.side{min-width:0}
+  .side{position:sticky;top:0;height:auto;z-index:20;padding:10px 14px;gap:8px;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .brand small,.side .disc,.tabs .grp{display:none}
+  .upd{margin:0 0 0 auto;grid-template-columns:auto auto;align-items:center}
+  .tabs{flex-direction:row;overflow-x:auto;width:100%;order:3;scrollbar-width:none}
+  .tabs a{white-space:nowrap;padding:6px 10px;font-size:13.5px}
+  .tabs a.on{box-shadow:inset 0 -2px 0 var(--indigo)}
+  .main{padding:20px 16px 40px}
+  .pf-head{grid-template-columns:1fr}
+  html{scroll-padding-top:110px}
+}
+@media(max-width:600px){
+  .kpis{grid-template-columns:1fr}.kpi+.kpi{border-left:0;border-top:1px solid var(--line)}.kpi .v{font-size:26px}
+  .upd span{display:none}
+  .pf-stat{padding:20px}.pf-chart{padding:16px 14px 8px}
+  .facts{grid-template-columns:repeat(3,1fr)}.cards{grid-template-columns:1fr}
+  .trow{grid-template-columns:110px 56px 1fr}.trow .lb{display:none}
+  .vrow{grid-template-columns:70px 1fr 96px;padding:10px 14px}.wrow{grid-template-columns:120px 1fr 44px;padding:7px 14px}
+  .search{min-width:0;flex:1}.ph{padding:14px}
+  footer{padding:18px 16px}
+}
 </style>
 </head>
 <body>
-<nav><div class="nav">
-  <a class="brand" href="index.html">
-    <svg width="34" height="22" viewBox="0 0 34 22" fill="none" stroke="#9bc4a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 13h6l3-9 5 16 4-12 3 5h11"/></svg>
-    <span><b>Multibagger Radar</b><small>India · Every 15 days</small></span></a>
-  <div class="tabs"><a class="on" href="#radar">Radar</a><a href="#paper">Paper portfolio</a><a href="#backtest">Backtest</a><a href="#past">Past picks</a><a href="#ledger">Track record</a><a href="#bias">Bias</a></div>
-  <div class="upd">Run <select id="run" aria-label="Radar run"></select></div>
-</div></nav>
+<div class="shell">
+<aside class="side">
+  <a class="brand" href="index.html" aria-label="Multibagger Radar home">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="#2C405D" stroke-width="1.5"/>
+      <circle cx="20" cy="20" r="11" fill="none" stroke="#2C405D" stroke-width="1.5"/>
+      <g class="sweep"><path d="M20 20 L20 2 A18 18 0 0 1 35.6 11 Z" fill="#3D4FD6" opacity=".55"/><line x1="20" y1="20" x2="20" y2="2" stroke="#AEB8F2" stroke-width="1.5"/></g>
+      <circle cx="28" cy="9.5" r="2.2" fill="#5FD3A6"/><circle cx="20" cy="20" r="1.8" fill="#fff"/>
+    </svg>
+    <span><b>Multibagger Radar</b><small>Indian stocks, every 15 days</small></span></a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#paper" class="on">Paper portfolio</a>
+    <a href="#radar">Radar list</a>
+    <span class="grp">Does it work?</span>
+    <a href="#evidence">Backtest</a>
+    <a href="#diagPanel">Trait check</a>
+    <a href="#past">Past picks</a>
+    <a href="#ledger">Track record</a>
+    <a href="#prereg">Locked test</a>
+    <a href="#bias">Bias and method</a>
+  </nav>
+  <label class="upd"><span>Radar run</span><select id="run" aria-label="Radar run"></select></label>
+  <p class="disc">Educational content only. Not SEBI-registered investment advice.</p>
+</aside>
 
-<div class="wrap">
-  <section class="hero">
-    <div class="wm">×</div>
-    <h1>Multibagger Radar</h1>
-    <h2>A shortlist of sound, cheap, growing companies — tested honestly against what came next.</h2>
-    <p id="intro">Top: the 10 stocks we bought with paper money, priced twice a day. Below: the full radar, rebuilt every 15 days from fixed, pre-registered rules and tested on past years. Stocks we hold are tagged <span class="bought">Bought</span>. Tap any stock for its full deep-dive.</p>
+<main class="main">
+  <header class="top">
+    <div>
+      <h1>Multibagger Radar</h1>
+      <p id="intro">Sound, cheap, growing Indian companies, scored by fixed rules and tested against what came next. Tap any stock for its full deep-dive.</p>
+    </div>
+  </header>
+
+  <section class="pf" id="paper" aria-labelledby="ppTitle">
+    <div class="pf-head">
+      <div class="pf-stat">
+        <span class="lb" id="ppTitle">Paper portfolio value</span>
+        <div id="ppLine"></div>
+        <div class="bms" id="ppKpis"></div>
+      </div>
+      <div class="pf-chart">
+        <div class="hd"><h3>Since the buy date, against the market</h3><span class="meta" id="ppMeta"></span></div>
+        <div id="ppChart"></div>
+        <p class="small" id="ppSub" style="margin:8px 0 0">₹1 lakh of paper money in each of the radar's top 10, bought at the close on the day the list was frozen. Each index line starts with the same ₹10 lakh.</p>
+      </div>
+    </div>
+    <div class="tw"><table><thead><tr><th class="l">Holding</th><th>Bought</th><th>Buy ₹</th><th>Qty</th><th>Now ₹</th><th>Value ₹</th><th>P&amp;L ₹</th><th>P&amp;L</th></tr></thead><tbody id="ppBody"></tbody></table></div>
   </section>
 
-  <section class="panel" id="paper">
-    <div class="ph"><h3>💼 What we bought (paper money)</h3><span class="sp"></span><span class="small" id="ppMeta"></span>
-      <p id="ppLine" style="font-size:17px;color:var(--ink);margin:6px 0 4px"></p><p id="ppSub">₹1 lakh of paper money in each of the radar's top 10, bought at the close on the day the list was frozen, tracked every trading day against the Nifty 50 and the Nifty Smallcap 250 (each also starting with the same amount).</p></div>
-    <div id="ppKpis" class="facts" style="padding:14px 18px 0;margin:0"></div>
-    <div style="padding:6px 18px 0" id="ppChart"></div>
-    <div class="tw"><table><thead><tr><th class="l">Stock</th><th>Bought</th><th>Buy ₹</th><th>Qty</th><th>Now ₹</th><th>Value ₹</th><th>P&amp;L ₹</th><th>P&amp;L</th></tr></thead><tbody id="ppBody"></tbody></table></div>
-  </section>
-
-  <div class="kpis" id="kpis"></div>
-
+  <div class="sect" id="radarSect"><h2>Radar list</h2><p>Every company that passes the quality gate, scored 0–100 on momentum, value, size and efficiency. Holdings are tagged <span class="bought">Bought</span>.</p></div>
   <section class="panel" id="radar">
-    <div class="tabs2"><button class="seg on" data-m="top">📡 Top 50</button><button class="seg" data-m="all" id="allBtn">All scored</button></div>
-    <div class="ph"><span class="sp"></span>
-      <label class="sel"><span>Size:</span><select id="fCap"><option value="">All</option><option value="S">&lt; ₹1,000 Cr</option><option value="M">₹1k–5k Cr</option><option value="L">₹5k–10k Cr</option></select></label>
-      <div class="search"><input id="q" type="search" placeholder="Search any scored stock"></div>
+    <div class="ph">
+      <div class="tabs2" role="tablist"><button class="seg on" data-m="top">Top 50</button><button class="seg" data-m="all" id="allBtn">All scored</button></div>
+      <span class="sp"></span>
+      <label class="sel"><span>Size</span><select id="fCap"><option value="">All</option><option value="S">Under ₹1,000 Cr</option><option value="M">₹1,000–5,000 Cr</option><option value="L">₹5,000–10,000 Cr</option></select></label>
+      <div class="search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="#7D8A9B" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="#7D8A9B" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search any scored stock" aria-label="Search stocks"></div>
       <p id="radarMeta"></p></div>
-    <div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Stock</th><th>Radar score</th><th>Mcap ₹Cr</th><th>P/E</th><th>ROCE</th><th>Sales 3y</th><th>Profit 3y</th><th class="l">Why it scores · watch</th></tr></thead><tbody id="body"></tbody></table></div>
-    <div style="display:flex;justify-content:center;padding:12px"><button class="seg" id="more">Show more</button></div>
+    <div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Stock</th><th>Score</th><th>Mcap ₹Cr</th><th>P/E</th><th>ROCE</th><th>Sales 3y</th><th>Profit 3y</th><th class="l">Why it scores, and what to watch</th></tr></thead><tbody id="body"></tbody></table></div>
+    <div style="display:flex;justify-content:center;padding:14px"><button class="seg" id="more">Show more</button></div>
   </section>
+
+  <div class="sect" id="evidence"><h2>Does it work?</h2><p>The same rules applied to every year since 2017 using only data public at the time, with returns after costs and tax. Past years were seen while building it, so the locked test and the forward record matter most.</p></div>
+  <div class="kpis" id="kpis"></div>
 
   <div class="two" id="backtest">
     <section class="panel">
-      <div class="ph"><h3>🧪 Backtest</h3><p id="btMeta"></p></div>
+      <div class="ph"><h3>Backtest by year</h3><p id="btMeta"></p></div>
       <div id="vintages"></div>
     </section>
     <section class="panel">
-      <div class="ph"><h3 id="wTitle">⚖️ What the score uses</h3><p id="wSub">Traits in the score, biggest weight first. Longer bar = more weight.</p></div>
+      <div class="ph"><h3 id="wTitle">What the score uses</h3><p id="wSub">Traits in the score, biggest weight first.</p></div>
       <div id="weights" style="padding:8px 0 12px"></div>
     </section>
   </div>
 
   <section class="panel" id="diagPanel">
-    <div class="ph"><h3>🔬 Does each trait work on its own?</h3><p>Among quality stocks: how many more winners the best fifth on each trait produced than the worst fifth, as a share of that year's hit rate. Green = the sensible direction worked that year. The score now uses fixed factor groups; this table is a health check, not the weights.</p></div>
+    <div class="ph"><h3>Does each trait work on its own?</h3><p>Among quality stocks: how many more winners the best fifth on each trait produced than the worst fifth, as a share of that year's hit rate. Green means the sensible direction worked that year. A health check, not the weights.</p></div>
     <div class="tw"><table><thead><tr id="diagHead"></tr></thead><tbody id="diagBody"></tbody></table></div>
   </section>
 
   <section class="panel" id="past">
-    <div class="ph"><h3>🕰 What it would have picked</h3><p>The top 15 each year, as the model of that time would have ranked them, and what each did next.</p></div>
+    <div class="ph"><h3>What it would have picked</h3><p>The top 15 each year, as the rules ranked them then, and what each did next.</p></div>
     <div class="segs" id="pastSegs"></div>
     <div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Stock</th><th>Next <span class="hz">3</span> yrs</th><th>To today</th><th>Multibagger?</th></tr></thead><tbody id="pastBody"></tbody></table></div>
   </section>
 
   <section class="panel" id="ledger">
-    <div class="ph"><h3>📒 Forward track record</h3><p>Every run's top 50 is frozen with its date and a fingerprint of the rules, then tracked from that day against the median listed stock. This is the one test no hindsight can touch.</p></div>
+    <div class="ph"><h3>Forward track record</h3><p>Every run's top 50 is frozen with its date and a fingerprint of the rules, then tracked against the median listed stock. No hindsight can touch this.</p></div>
     <div class="tw"><table><thead><tr><th class="l">Run</th><th class="l">Rules</th><th>Tracked</th><th>Picks median</th><th>Market median</th><th>Picks up</th><th>Best</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
   </section>
 
   <section class="panel" id="prereg">
-    <div class="ph"><h3>🔒 Pre-registered test</h3><span class="sp"></span><span class="small" id="prMeta"></span>
-      <p>The picking rules are frozen with a fingerprint. Years already seen while building the radar can't prove anything, so every later year is a locked test: its result is written once, the first time its 3-year outcome is known, and never rewritten. Changing the rules needs a public re-registration, listed below.</p></div>
-    <div id="prBody" style="padding:4px 18px 16px"></div>
+    <div class="ph"><h3>Locked test</h3><span class="sp"></span><span class="small" id="prMeta"></span>
+      <p>The picking rules are frozen with a fingerprint. Each year after 2023 is scored once, when its 3-year outcome is known, and never rewritten. Changing the rules needs a public re-registration, listed below.</p></div>
+    <div id="prBody" style="padding:6px 20px 18px"></div>
   </section>
 
   <section class="panel" id="bias">
-    <div class="ph"><h3>🧭 How bias is handled</h3></div>
+    <div class="ph"><h3>How bias is handled</h3></div>
     <div class="tw"><table><thead><tr><th class="l">Bias</th><th class="l">What the radar does</th><th class="l">Status</th></tr></thead><tbody>
-      <tr><td class="l"><b>Look-ahead</b></td><td class="l" style="white-space:normal">At each 1 July it uses only results for years ending by 31 March.</td><td class="l"><span class="chip">Handled</span></td></tr>
-      <tr><td class="l"><b>Learning from the future</b></td><td class="l" style="white-space:normal">Walk-forward test: each year is judged by a model trained only on outcomes already known then.</td><td class="l"><span class="chip">Handled</span></td></tr>
-      <tr><td class="l"><b>Survivorship</b></td><td class="l" style="white-space:normal">Delisted and suspended BSE companies are in the history; one that stops trading counts as a miss unless it had already hit the target.</td><td class="l"><span class="chip w">Partly</span> <span class="small" style="text-transform:none">only where Screener and Yahoo still hold their data</span></td></tr>
+      <tr><td class="l"><b>Look-ahead</b></td><td class="l" style="white-space:normal">At each 1 July it uses only annual results for years ending by 31 March and shareholding filed by then. A test recomputes every figure on data cut off at each date.</td><td class="l"><span class="chip">Tested</span></td></tr>
+      <tr><td class="l"><b>Overfitting</b></td><td class="l" style="white-space:normal">Fixed, equal-weight factor groups: nothing is learned from outcomes.</td><td class="l"><span class="chip">Handled</span></td></tr>
+      <tr><td class="l"><b>Survivorship</b></td><td class="l" style="white-space:normal">Delisted and suspended BSE companies are in the list; one that stops trading counts as a miss unless it had already hit the target.</td><td class="l"><span class="chip w">Partly</span> <span class="small">only where price history survives</span></td></tr>
       <tr><td class="l"><b>Dilution</b></td><td class="l" style="white-space:normal">Past market cap is corrected for shares issued since; splits and bonuses are not mistaken for dilution.</td><td class="l"><span class="chip">Handled</span></td></tr>
       <tr><td class="l"><b>Untradeable stocks</b></td><td class="l" style="white-space:normal">Gate: at least ₹<span id="liq">2</span> Cr traded a month (median of the 6 months before each date).</td><td class="l"><span class="chip">Handled</span></td></tr>
-      <tr><td class="l"><b>Restated numbers</b></td><td class="l" style="white-space:normal">Screener shows past years as last reported, which can differ from what was first published.</td><td class="l"><span class="chip w">Open</span> <span class="small" style="text-transform:none">no free source of original filings</span></td></tr>
-      <tr><td class="l"><b>Hindsight in the design</b></td><td class="l" style="white-space:normal">Rules are versioned; the forward track record shows how each version's picks actually did.</td><td class="l"><span class="chip">Tracked</span></td></tr>
+      <tr><td class="l"><b>Costs and tax</b></td><td class="l" style="white-space:normal">Returns are shown after round-trip trading costs and long-term capital gains tax.</td><td class="l"><span class="chip">Handled</span></td></tr>
+      <tr><td class="l"><b>Restated numbers</b></td><td class="l" style="white-space:normal">Screener shows past years as last reported, which can differ from what was first published.</td><td class="l"><span class="chip w">Open</span> <span class="small">no free source of original filings</span></td></tr>
+      <tr><td class="l"><b>Hindsight in the design</b></td><td class="l" style="white-space:normal">Rules are pre-registered with a fingerprint; later years form a locked test and the forward record tracks every run.</td><td class="l"><span class="chip">Tracked</span></td></tr>
     </tbody></table></div>
   </section>
 
   <section class="about" id="method">
-    <div><b>How it works</b>Only decent businesses qualify: ROCE ≥ 15%, ROE ≥ 12%, sales growing ≥ 8% a year, profits not shrinking, cash backing profit, debt/equity ≤ 1, promoter ≥ 30%. Among those, 20 traits are scored, each only in its sensible direction (no rewarding falling ROCE or high debt). A winner must beat the median stock of the same years 2× and at least double (<span id="mTarget"></span><span id="mHorizon"></span>).</div>
-    <div><b>Honest testing</b>Walk-forward: every test year is scored by a model that only knew outcomes available at the time. Traits are ranked within each date, so stocks are compared with their peers of the time. Gates: profitable, ₹100–10,000 Cr market cap, debt/equity under 1.5, and enough trading.</div>
-    <div><b>Read with care</b>Some failed companies still drop out of the history where no data survives, and past results are as later reported, so hit rates may still read a little high. This is a research shortlist — check every name yourself.</div>
+    <div><b>How it works</b>Only decent businesses qualify: ROCE at least 15%, ROE at least 12%, sales growing 8% a year or more, profits not shrinking, cash backing profit, debt/equity at most 1. Low promoter stake and heavy dilution cost points rather than excluding. A winner beats the median stock of the same years 2× and at least doubles (<span id="mTarget"></span><span id="mHorizon"></span>).</div>
+    <div><b>Honest testing</b>Each year is scored with data public on 1 July. Traits are ranked within each date, so stocks are compared with their peers of the time. Gates: profitable, ₹100–10,000 Cr market cap, and enough trading.</div>
+    <div><b>Read with care</b>Some failed companies still drop out of the history where no price data survives, and past results are as later reported, so past figures may read a little high. This is a research shortlist; check every name yourself.</div>
   </section>
+  <footer id="disc">Educational content only. Not SEBI-registered investment advice. Do your own research before investing.</footer>
+</main>
 </div>
-<footer id="disc">Educational content only. Not SEBI-registered investment advice. Do your own research before investing.</footer>
 
 <div class="ov" id="ov"></div>
 <aside class="dr" id="dr" aria-label="Stock deep-dive"><div class="drh"><div><b id="dName"></b><br><small id="dSub"></small></div><button class="x" id="dClose" aria-label="Close">×</button></div><div class="drb" id="dBody"></div></aside>
@@ -260,7 +373,7 @@ function table(){
   $("radarMeta").textContent=`${mode==="top"?"Top "+D.radar.length:"All "+num(rows.length,0)} · latest results ${D.radar[0]?.fy||""} · run ${D.date}${D.runtime_min?" · "+num(D.runtime_min,0)+" min":""}`;
   $("body").innerHTML=rows.slice(0,limit).map(r=>`<tr class="row" data-s="${esc(r.symbol)}"><td class="l small">${r.rank}</td>
       <td class="l"><div class="stk"><div class="mono">${esc(ini(r.symbol,r.name))}</div><div><b>${esc(r.symbol)}<span class="bought" data-held="${esc(r.symbol)}" style="display:${window.HELD&&HELD.has(r.symbol)?"inline-block":"none"}">Bought</span></b><span>${esc(r.name)}</span></div></div></td>
-      <td><span class="score">${num(r.score,0)}</span><span class="bar"><i style="width:${r.score}%"></i></span></td>
+      <td><span class="dial" style="--v:${Math.max(0,Math.min(100,r.score||0))}" title="Radar score ${num(r.score,0)} of 100"><b>${num(r.score,0)}</b></span></td>
       <td>${num(r.mcap,0)}</td><td>${num(r.pe)}</td><td>${pc(r.roce)}</td><td>${pc(r.s3)}</td><td>${pc(r.p3)}</td>
       <td class="tr"><div class="chips">${r.good.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}${r.weak.map(s=>`<span class="chip w">${esc(s)}</span>`).join("")}</div></td></tr>`).join("")
     ||'<tr><td colspan="9" style="text-align:center;color:var(--ink-3);padding:24px">No stocks match.</td></tr>';
@@ -271,7 +384,7 @@ function backtest(){
   const all=D.backtest.test,mx=Math.max(...all.map(e=>e.top_hit_rate),1);
   $("btMeta").textContent=`${D.backtest.model==="factor"?"Each year is scored with fixed, equal-weight factor groups (momentum, value, size, efficiency) using only data public on 1 July — nothing is learned from outcomes.":`Walk-forward: each year is picked by a model trained only on years whose ${D.settings.horizon_years}-year outcome was already known then.`} ${num(D.universe.backtest_rows,0)} stock-years, incl. ${num(D.universe.backtest_delisted||0,0)} from delisted companies and ${num(D.universe.backtest_ended_early||0,0)} that stopped trading (counted as misses unless already ${D.settings.target_multiple}×). Bars: radar top ${D.settings.top_n} · random quality stock · random tradeable stock. Winner = ${goal()}.`;
   $("vintages").innerHTML=all.map(e=>`<div class="vrow"><div><b>${e.vintage}</b><div class="small" style="text-transform:none">${e.trained_on.length?"learned from "+e.trained_on[0]+(e.trained_on.length>1?"–"+e.trained_on[e.trained_on.length-1]:""):"fixed factors"}</div></div>
-    <div class="bars"><div class="hb"><i style="width:${e.top_hit_rate/mx*100}%;background:var(--green)"></i></div><div class="hb"><i style="width:${e.base_rate/mx*100}%;background:#a9d3c1"></i></div><div class="hb"><i style="width:${(e.base_rate_all??0)/mx*100}%;background:var(--line-2)"></i></div></div>
+    <div class="bars"><div class="hb"><i style="width:${e.top_hit_rate/mx*100}%;background:var(--green)"></i></div><div class="hb"><i style="width:${e.base_rate/mx*100}%;background:#AEB8F2"></i></div><div class="hb"><i style="width:${(e.base_rate_all??0)/mx*100}%;background:var(--line-2)"></i></div></div>
     <div style="text-align:right"><b>${pc(e.top_hit_rate)}</b> · ${pc(e.base_rate)} · ${pc(e.base_rate_all)}<div class="small">${e.top_hits}/${e.top_n} · median ${x(e.median_ret_top)} · ${x(e.median_ret_all)} · ${x(e.median_ret_market)}</div><div class="small">lost half: ${pc(e.blowup_top)} · ${pc(e.blowup_quality)} · ${pc(e.blowup_all)}</div>${ok(e.cagr_top)?`<div class="small">a year: <b style="color:var(--ink)">${pc(e.cagr_top)}</b> · ${pc(e.cagr_quality)} · ${pc(e.cagr_market)} · IC ${num(e.rank_ic,2)} · random hit ${pc(e.random_hit_lo)}–${pc(e.random_hit_hi)}</div>`:""}</div></div>`).join("");
   const C2=D.backtest.compare||[];
   if(C2.length){const by=Object.fromEntries(all.map(e=>[e.vintage,e]));
@@ -300,17 +413,17 @@ function past(){
 }
 
 /* ---------- charts (plain SVG) ---------- */
-const C={g:"#24765b",g2:"#9fd3bd",w:"#c98b5a",ink:"#20211f",mut:"#b9b5ab"};
+const C={g:"#3D4FD6",g2:"#AEB8F2",w:"#E0A23B",ink:"#0F1C2E",mut:"#B7C0CC",up:"#087F5B"};
 const yr=l=>String(l).replace(/^[A-Za-z]{3} /,"’").replace(/^’20/,"’");
 function axis(min,max){const r=max-min||1,st=Math.pow(10,Math.floor(Math.log10(r/3))),s=[1,2,5,10].map(k=>k*st).find(k=>r/k<=5)||st*10,out=[];for(let v=Math.ceil(min/s)*s;v<=max+1e-9;v+=s)out.push(v);return out}
 function bars(series,{h=180,pct=false}={}){
   const L=series[0].data.map(d=>d[0]);if(!L.length)return'<p class="small">No data</p>';
   const vals=series.flatMap(s=>s.data.map(d=>d[1]).filter(ok)),mx=Math.max(0,...vals),mn=Math.min(0,...vals);
   const W=600,pl=44,pb=22,pt=8,iw=W-pl-8,ih=h-pb-pt,bw=iw/L.length,sy=v=>pt+(mx-v)/((mx-mn)||1)*ih,n=series.length;
-  let g=axis(mn,mx).map(v=>`<line x1="${pl}" x2="${W-8}" y1="${sy(v)}" y2="${sy(v)}" stroke="#ece9e2"/><text x="${pl-6}" y="${sy(v)+3}" font-size="10" text-anchor="end" fill="#85867f">${num(v,0)}${pct?"%":""}</text>`).join("");
+  let g=axis(mn,mx).map(v=>`<line x1="${pl}" x2="${W-8}" y1="${sy(v)}" y2="${sy(v)}" stroke="#E6EBF0"/><text x="${pl-6}" y="${sy(v)+3}" font-size="10" text-anchor="end" fill="#7D8A9B">${num(v,0)}${pct?"%":""}</text>`).join("");
   series.forEach((s,k)=>s.data.forEach((d,i)=>{if(!ok(d[1]))return;const x0=pl+i*bw+bw*.15+k*(bw*.7/n),y0=sy(Math.max(d[1],0)),y1=sy(Math.min(d[1],0));
     g+=`<rect x="${x0}" y="${y0}" width="${bw*.7/n}" height="${Math.max(1,y1-y0)}" rx="2" fill="${d[1]<0?C.w:s.color}"><title>${esc(s.name)} ${esc(d[0])}: ${num(d[1],1)}</title></rect>`}));
-  g+=L.map((l,i)=>i%Math.ceil(L.length/8)===0?`<text x="${pl+i*bw+bw/2}" y="${h-6}" font-size="10" text-anchor="middle" fill="#85867f">${esc(yr(l))}</text>`:"").join("");
+  g+=L.map((l,i)=>i%Math.ceil(L.length/8)===0?`<text x="${pl+i*bw+bw/2}" y="${h-6}" font-size="10" text-anchor="middle" fill="#7D8A9B">${esc(yr(l))}</text>`:"").join("");
   return `<svg viewBox="0 0 ${W} ${h}">${g}</svg>`+legend(series);
 }
 function lines(series,{h=180,pct=false,dates=false,zero}={}){
@@ -318,12 +431,12 @@ function lines(series,{h=180,pct=false,dates=false,zero}={}){
   const vals=series.flatMap(s=>s.data.map(d=>d[1]).filter(ok));if(!vals.length)return'<p class="small">No data</p>';
   let mx=Math.max(...vals),mn=Math.min(...vals);if(!pct&&!dates&&zero!==false)mn=Math.min(0,mn);if(zero===false){const pad=(mx-mn)*.1||mx*.01;mx+=pad;mn-=pad}
   const W=600,pl=44,pb=22,pt=8,iw=W-pl-8,ih=h-pb-pt,sx=i=>pl+i/(Math.max(L.length-1,1))*iw,sy=v=>pt+(mx-v)/((mx-mn)||1)*ih;
-  let g=axis(mn,mx).map(v=>`<line x1="${pl}" x2="${W-8}" y1="${sy(v)}" y2="${sy(v)}" stroke="#ece9e2"/><text x="${pl-6}" y="${sy(v)+3}" font-size="10" text-anchor="end" fill="#85867f">${num(v,v<10?1:0)}${pct?"%":""}</text>`).join("");
+  let g=axis(mn,mx).map(v=>`<line x1="${pl}" x2="${W-8}" y1="${sy(v)}" y2="${sy(v)}" stroke="#E6EBF0"/><text x="${pl-6}" y="${sy(v)+3}" font-size="10" text-anchor="end" fill="#7D8A9B">${num(v,v<10?1:0)}${pct?"%":""}</text>`).join("");
   series.forEach(s=>{let d="",on=false;s.data.forEach((p,i)=>{if(!ok(p[1])){on=false;return}d+=(on?"L":"M")+sx(i).toFixed(1)+" "+sy(p[1]).toFixed(1);on=true});
     g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>`;
     if(!dates)s.data.forEach((p,i)=>{if(ok(p[1]))g+=`<circle cx="${sx(i)}" cy="${sy(p[1])}" r="2.6" fill="${s.color}"><title>${esc(s.name)} ${esc(p[0])}: ${num(p[1],1)}</title></circle>`})});
   const step=Math.ceil(L.length/(dates?7:8));
-  g+=L.map((l,i)=>i%step===0?`<text x="${sx(i)}" y="${h-6}" font-size="10" text-anchor="middle" fill="#85867f">${esc(dates?String(l).slice(0,4):yr(l))}</text>`:"").join("");
+  g+=L.map((l,i)=>i%step===0?`<text x="${sx(i)}" y="${h-6}" font-size="10" text-anchor="middle" fill="#7D8A9B">${esc(dates?String(l).slice(0,4):yr(l))}</text>`:"").join("");
   return `<svg viewBox="0 0 ${W} ${h}">${g}</svg>`+legend(series);
 }
 const legend=S=>S.length>1?`<div class="lg">${S.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`:"";
@@ -382,13 +495,16 @@ async function paper(){
   window.HELD=new Set(P.holdings.map(h=>h.symbol));document.querySelectorAll("[data-held]").forEach(e=>{if(HELD.has(e.dataset.held))e.style.display="inline-block"});
   const upd=P.updated?new Date(P.updated).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST":"pending";
   const gain=val-inv;
-  $("ppLine").innerHTML=`Bought ${P.holdings.length} stocks on ${new Date(P.buy_date).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}, ₹1 lakh each. Now worth <b>₹${num(val,0)}</b> <b style="color:${gain>=0?"var(--green)":"var(--red)"}">(${gain>=0?"+":"−"}₹${num(Math.abs(gain),0)}, ${ret(val)})</b>.`;
-  $("ppMeta").textContent=`prices updated ${upd} · checked 11:45 and 16:45 IST on trading days`;
-  const bn=Object.keys(P.benchmarks);
-  $("ppKpis").innerHTML=[["Invested","₹"+num(inv,0),""],["Value now","₹"+num(val,0),last?last.date:"first close pending"],["Portfolio",ret(val),"since "+P.buy_date],
-    ...bn.map(b=>[b,ret(last?.[b]),"same ₹"+num(inv/1e5,0)+" L"]),["Days tracked",num(H.length,0),"trading days"]]
-    .map(([a,b,c])=>`<div class="fact"><span>${a}</span><b class="${String(b).startsWith("+")?"hit":String(b).startsWith("-")?"":""}">${b}</b>${c?`<div class="small" style="text-transform:none">${esc(c)}</div>`:""}</div>`).join("");
-  $("ppChart").innerHTML=H.length>1?lines([{name:"Paper portfolio",color:C.g,data:H.map(r=>[r.date.slice(5),r.portfolio])},...bn.map((b,i)=>({name:b,color:i?C.w:C.ink,data:H.map(r=>[r.date.slice(5),r[b]??null])}))],{h:200,dates:false,pct:false,zero:false}):'<p class="small" style="padding:6px 0">The chart starts after the second trading day.</p>';
+  const bd=new Date(P.buy_date).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+  $("ppLine").innerHTML=`<div class="pv">₹${num(val,0)}</div>
+    <div class="pg ${gain>=0?"up":"dn"}">${gain>=0?"▲":"▼"} ₹${num(Math.abs(gain),0)} (${ret(val)}) since ${bd}</div>
+    <div class="ps">₹${num(inv,0)} put into ${P.holdings.length} stocks, ₹1 lakh each, at the close on ${bd}.</div>`;
+  $("ppMeta").textContent=`Prices at ${upd}. Checked at 11:45 and 16:45 on trading days.`;
+  const bn=Object.keys(P.benchmarks),diff=b=>ok(last?.[b])?((val-last[b])/inv*100):null;
+  $("ppKpis").innerHTML=bn.map(b=>`<div class="bm"><span>${esc(b)}, same ₹${num(inv/1e5,0)} L</span><b>${ret(last?.[b])}</b></div>`).join("")
+    +bn.slice(0,1).map(b=>ok(diff(b))?`<div class="bm"><span>Portfolio vs ${esc(b)}</span><b style="color:${diff(b)>=0?"#5FD3A6":"#FF9C92"}">${diff(b)>=0?"+":"−"}${num(Math.abs(diff(b)),2)} pts</b></div>`:"").join("")
+    +`<div class="bm"><span>Trading days tracked</span><b>${num(H.length,0)}</b></div>`;
+  $("ppChart").innerHTML=H.length>1?lines([{name:"Paper portfolio",color:C.g,data:H.map(r=>[r.date.slice(5),r.portfolio])},...bn.map((b,i)=>({name:b,color:i?C.w:C.mut,data:H.map(r=>[r.date.slice(5),r[b]??null])}))],{h:200,dates:false,pct:false,zero:false}):'<p class="small" style="padding:30px 0;text-align:center">The chart starts after the second trading day.</p>';
   $("ppBody").innerHTML=P.holdings.map(h=>`<tr class="row" data-s="${esc(h.symbol)}"><td class="l"><div class="stk"><div class="mono">${esc(ini(h.symbol,h.name))}</div><div><b>${esc(h.symbol)}</b><span>${esc(h.name)}</span></div></div></td>
     <td>${esc(h.bought_on||"pending")}</td><td>${num(h.buy_price,2)}</td><td>${num(h.qty,0)}</td><td>${num(h.last_price,2)}</td><td>${num(h.value,0)}</td>
     <td class="${(h.pnl||0)>=0?"hit":""}" style="${(h.pnl||0)<0?"color:var(--warn)":""}">${ok(h.pnl)?(h.pnl>=0?"+":"")+num(h.pnl,0):"–"}</td><td><span class="upx ${(h.pnl_pct||0)<0?"neg":""}" style="${ok(h.pnl_pct)?"":"display:none"}">${ok(h.pnl_pct)?(h.pnl_pct>=0?"+":"")+num(h.pnl_pct,2)+"%":""}</span></td></tr>`).join("");
@@ -411,6 +527,11 @@ $("fCap").onchange=table;$("more").onclick=()=>{limit+=100;table()};
 fetch("data/runs.json?t="+Date.now()).then(r=>r.ok?r.json():[]).then(d=>{
   $("run").innerHTML=d.map(x=>`<option value="${x}.json">${x}</option>`).join("")||"<option>latest</option>";
   $("run").onchange=e=>load(e.target.value);load(d.length?d[0]+".json":"latest.json")}).catch(()=>load("latest.json"));
+
+(()=>{const L=[...document.querySelectorAll(".tabs a")],T=L.map(a=>document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  if(!("IntersectionObserver" in window))return;
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){L.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id))}})},{rootMargin:"-30% 0px -65% 0px"});
+  T.forEach(t=>io.observe(t))})();
 </script>
 </body>
 </html>
