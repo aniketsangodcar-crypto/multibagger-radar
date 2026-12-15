@@ -1,0 +1,51 @@
+04:05:23 INFO === Multibagger Radar 2026-12-15 (rules 8b1ec53a, pick hash 92b52b3e02, matches pre-registration) ===
+04:05:24 INFO NSE universe: 2651
+04:05:24 INFO BSE universe: 5171
+04:05:24 INFO Universe after dedupe: 5301 stocks
+04:05:25 INFO BSE Delisted list: 4627
+04:05:26 INFO BSE Suspended list: 1239
+04:05:26 INFO Records: 5147 (delisted/suspended 154) | price series: 2714
+04:05:28 INFO Quality gate: 1088 of 4964 stock-years kept
+04:05:28 INFO   trait asset_turn   edge   70.1%  (+ in 5/7 years)
+04:05:28 INFO   trait log_mcap     edge   69.4%  (+ in 5/7 years)
+04:05:28 INFO   trait cfo_pat3     edge   59.7%  (+ in 4/7 years)
+04:05:28 INFO   trait de           edge   20.0%  (+ in 4/7 years)
+04:05:28 INFO   trait near_high    edge   18.1%  (+ in 4/7 years)
+04:05:28 INFO   trait roce         edge   14.5%  (+ in 4/7 years)
+04:05:28 INFO   trait pat_accel    edge   13.7%  (+ in 3/7 years)
+04:05:28 INFO   trait sales_g1     edge    5.2%  (+ in 3/7 years)
+04:05:28 INFO   trait roe          edge    5.0%  (+ in 2/7 years)
+04:05:28 INFO   trait mom12        edge    4.8%  (+ in 4/7 years)
+04:05:28 INFO   trait earn_yield   edge    4.3%  (+ in 3/7 years)
+04:05:28 INFO   trait mom6         edge    4.0%  (+ in 4/7 years)
+04:05:28 INFO   trait pb           edge   -3.1%  (+ in 4/7 years)
+04:05:28 INFO   trait int_cover    edge   -3.2%  (+ in 3/7 years)
+04:05:28 INFO   trait roce_chg3    edge   -4.6%  (+ in 3/7 years)
+04:05:28 INFO   trait fcf_pos3     edge   -6.2%  (+ in 0/7 years)
+04:05:28 INFO   trait sales_cagr3  edge   -9.8%  (+ in 3/7 years)
+04:05:28 INFO   trait mom12_1      edge  -14.3%  (+ in 3/7 years)
+04:05:28 INFO   trait opm_chg3     edge  -17.6%  (+ in 2/7 years)
+04:05:28 INFO   trait promoter     edge  -37.3%  (+ in 3/7 years)
+04:05:28 INFO   trait peg_inv      edge  -37.5%  (+ in 2/7 years)
+04:05:28 INFO   trait dilution3    edge  -39.7%  (+ in 2/7 years)
+04:05:28 INFO   trait pat_cagr3    edge  -49.9%  (+ in 1/7 years)
+04:05:28 INFO   trait opm          edge  -66.2%  (+ in 2/7 years)
+04:05:28 INFO Backtest rows 1088 (delisted 0, stopped early 0), hits 152, features 24
+04:05:29 INFO Old learned model for comparison: [(2020, np.float64(0.47), -9.9), (2021, np.float64(1.11), -0.3), (2022, np.float64(0.83), -7.3), (2023, np.float64(1.15), -3.3)]
+04:05:29 INFO   2017: CAGR top -8.4% vs quality -3.9% vs all -7.9% | IC -0.286 | hit 6.0% (random 4.0-12.0%)
+04:05:29 INFO   2017 (trained on []): hit top 6.0% | quality 7.9% | all 4.7% || lost half: top 44.0% | quality 34.7% | all 36.2%
+04:05:29 INFO   2018: CAGR top 18.8% vs quality 18.2% vs all 19.0% | IC -0.1 | hit 14.0% (random 10.0-24.0%)
+04:05:29 INFO   2018 (trained on []): hit top 14.0% | quality 16.6% | all 14.8% || lost half: top 8.0% | quality 8.3% | all 7.7%
+04:05:29 INFO   2019: CAGR top 28.5% vs quality 25.8% vs all 26.5% | IC 0.026 | hit 20.0% (random 8.0-24.0%)
+04:05:29 INFO   2019 (trained on []): hit top 20.0% | quality 16.9% | all 17.6% || lost half: top 4.0% | quality 5.6% | all 5.5%
+04:05:29 INFO   2020: CAGR top 47.5% vs quality 40.9% vs all 50.4% | IC 0.231 | hit 12.0% (random 4.0-14.0%)
+04:05:29 INFO   2020 (trained on []): hit top 12.0% | quality 8.5% | all 16.3% || lost half: top 0.0% | quality 0.0% | all 1.6%
+04:05:29 INFO   2021: CAGR top 30.9% vs quality 24.5% vs all 38.8% | IC 0.237 | hit 14.0% (random 4.0-14.0%)
+04:05:29 INFO   2021 (trained on []): hit top 14.0% | quality 9.0% | all 19.3% || lost half: top 0.0% | quality 0.9% | all 1.9%
+04:05:29 INFO   2022: CAGR top 33.5% vs quality 31.3% vs all 38.7% | IC 0.095 | hit 10.0% (random 6.0-18.0%)
+04:05:29 INFO   2022 (trained on []): hit top 10.0% | quality 12.1% | all 18.3% || lost half: top 4.0% | quality 1.6% | all 3.1%
+04:05:29 INFO   2023: CAGR top 28.3% vs quality 26.0% vs all 22.6% | IC 0.203 | hit 28.0% (random 12.0-28.0%)
+04:05:29 INFO   2023 (trained on []): hit top 28.0% | quality 19.1% | all 17.5% || lost half: top 10.0% | quality 6.1% | all 8.8%
+04:05:30 INFO Wrote 180 stock deep-dive files
+04:05:30 INFO Ledger: 3 runs recorded
+04:05:30 INFO Radar: 50 names; walk-forward hit rates [6.0, 14.0, 20.0, 12.0, 14.0, 10.0, 28.0]; done in 0.1 min
