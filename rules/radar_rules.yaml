@@ -38,7 +38,9 @@ quality:                          # a multibagger candidate must already be a de
   min_roe: 12                     # %, latest year
   min_sales_cagr3: 8              # %, sales growing
   min_pat_cagr3: 0                # %, profits not shrinking over 3 years
-  min_cfo_pat3: 0.5               # cash from operations covers at least half of 3-yr profit
+  min_cfo_pat3: 0.7               # cash from operations covers 70% of 3-yr profit
+  max_debtor_days: 120            # receivables above this many days of sales fail (where known)
+  max_debtor_rise3: 30            # or receivable days up by more than this over 3 years
   max_de: 1.0
   min_promoter: 30                # %, where known
   max_dilution3: 30               # %, share capital growth over 3 years
@@ -92,6 +94,11 @@ model:
 
 output:
   radar_size: 50
+
+live_filters:                     # today's list only - no history to backtest these on
+  min_listed_years: 5             # years of public shareholding data (pre-IPO years don't count)
+  max_pledge: 20                  # promoter pledge % (from Screener's pros/cons), where known
+  young_watch_size: 15            # recent listings go to a separate watch list
 
 costs:                            # reporting only - turns gross returns into what an investor keeps
   round_trip_pct: 1.0             # brokerage + STT + stamp duty + exchange fees + slippage, buy and sell (small caps)

@@ -102,6 +102,8 @@ def quality_ok(f, q) -> bool:
     return (need("roce", q["min_roce"]) and need("roe", q["min_roe"])
             and need("sales_cagr3", q["min_sales_cagr3"]) and need("pat_cagr3", q["min_pat_cagr3"])
             and need("cfo_pat3", q["min_cfo_pat3"]) and if_known("de", hi=q["max_de"])
+            and if_known("debtor_days", hi=q.get("max_debtor_days"))
+            and if_known("debtor_chg3", hi=q.get("max_debtor_rise3"))
             and ("promoter" in q.get("soft", []) or if_known("promoter", q["min_promoter"]))
             and ("dilution3" in q.get("soft", []) or if_known("dilution3", hi=q["max_dilution3"])))
 
@@ -150,7 +152,16 @@ def vintage_rows(records, P, year, rr, delisted):
     return pd.DataFrame(rows)
 
 
+def listed_years(rec) -> int | None:
+    """Years of public shareholding data: a listing-age proxy (pre-IPO P&L years don't count)."""
+    ph = rec.get("promoter_hist")
+    if ph is None:
+        return None
+    return sum(1 for v in (ph.get("values") or []) if _ok(v))
+
+
 def live_rows(records, P, rr, delisted):
+    lf = rr.get("live_filters", {})
     rows = []
     for sym, rec in records.items():
         if sym in delisted:
@@ -164,6 +175,12 @@ def live_rows(records, P, rr, delisted):
             continue
         if not quality_ok(f, rr["quality"]):
             continue
+        pledge = rec.get("pledge_pct")
+        if _ok(pledge) and pledge > lf.get("max_pledge", 100):
+            continue
+        ly = listed_years(rec)
+        f["listed_years"] = ly
+        f["young"] = ly is None or ly < lf.get("min_listed_years", 0)
         f.update({"symbol": sym, "name": rec.get("name", sym), "industry": rec.get("industry", ""),
                   "price": rec.get("price") or pnow, "fy": f["_label"], "soft_flags": soft_flags(f, rr["quality"])})
         rows.append(f)
@@ -533,7 +550,14 @@ def main(argv=None) -> int:
     live["score"] = score(final, live, cols)
     live["pct"] = live["score"].rank(pct=True) * 100
     live = live.sort_values("score", ascending=False)
-    top = live.head(rr["output"]["radar_size"])
+    young_live = live[live["young"]] if "young" in live else live.iloc[0:0]
+    seasoned = live[~live["young"]] if "young" in live else live
+    top = seasoned.head(rr["output"]["radar_size"])
+    young_watch = [{"symbol": r["symbol"], "name": r["name"], "score": round(float(r["score"]) * 100, 1),
+                    "listed_years": r.get("listed_years"), "mcap": _r(r["_mcap"], 0),
+                    "cfo_pat3": _r(r.get("cfo_pat3"))}
+                   for _, r in young_live.head(rr.get("live_filters", {}).get("young_watch_size", 15)).iterrows()]
+    log.info("Young / recent listings kept off the radar: %d", len(young_live))
 
     write_stock_files(live, hist, records, P["series"], coefs, cols, date, log)
     everyone = []
@@ -559,6 +583,7 @@ def main(argv=None) -> int:
         "date": date, "generated_at": datetime.now(IST).isoformat(timespec="seconds"),
         "demo": a.demo, "disclaimer": DISCLAIMER, "rules_hash": rules_hash,
         "settings": {"target_multiple": bt["target_multiple"], "horizon_years": bt["horizon_years"],
+                     "min_listed_years": rr.get("live_filters", {}).get("min_listed_years", 5),
                      "label_mode": bt.get("label_mode", "absolute"),
                      "relative_multiple": bt.get("relative_multiple"), "absolute_floor": bt.get("absolute_floor"),
                      "top_n": bt["top_n"], "vintages": bt["vintages"], "gates": rr["gates"]},
@@ -578,6 +603,7 @@ def main(argv=None) -> int:
                             "weight": round(float(w), 3), "coverage": round(coverage[c] * 100)}
                            for c, w in coefs.items()], key=lambda x: -abs(x["weight"])),
         "radar": radar,
+        "young_watch": young_watch,
         "all": {"columns": ["symbol", "name", "score", "mcap", "pe", "roce", "sales_cagr3", "pat_cagr3", "strengths"],
                 "rows": everyone},
         "ledger": ledger,

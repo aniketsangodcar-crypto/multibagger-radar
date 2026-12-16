@@ -202,6 +202,10 @@ def features_at(rec: dict, fy_year: int | None, mcap_t0: float | None,
     g1 = _cagr(at(npf, i - 1), np_i, 1) if i >= 1 else None
     f["pat_accel"] = g1 - f["pat_cagr3"] if _ok(g1) and _ok(f["pat_cagr3"]) else None
     f["sales_g1"] = _cagr(at(sales, i - 1), sales_i, 1) if i >= 1 else None
+    dd_m = _map((rec.get("debtor_hist") or {}).get("labels"), (rec.get("debtor_hist") or {}).get("values"))
+    f["debtor_days"] = dd_m.get(lab)
+    d3 = dd_m.get(L[i - 3]) if i >= 3 else None
+    f["debtor_chg3"] = f["debtor_days"] - d3 if _ok(f["debtor_days"]) and _ok(d3) else None
     f.update(price_features(series, ym))
 
     for k in FEATURES:  # tame extreme values

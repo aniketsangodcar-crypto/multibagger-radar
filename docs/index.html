@@ -266,6 +266,7 @@ svg text{font-family:var(--f);font-variant-numeric:tabular-nums}
       <p id="radarMeta"></p></div>
     <div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Stock</th><th>Score</th><th>Mcap ₹Cr</th><th>P/E</th><th>ROCE</th><th>Sales 3y</th><th>Profit 3y</th><th class="l">Why it scores, and what to watch</th></tr></thead><tbody id="body"></tbody></table></div>
     <div style="display:flex;justify-content:center;padding:14px"><button class="seg" id="more">Show more</button></div>
+    <div id="youngWatch" style="padding:0 18px 16px"></div>
   </section>
 
   <div class="sect" id="evidence"><h2>Does it work?</h2><p>The same rules applied to every year since 2017 using only data public at the time, with returns after costs and tax. Past years were seen while building it, so the locked test and the forward record matter most.</p></div>
@@ -363,6 +364,11 @@ function kpis(){
     ["Edge over quality stocks",sg(avg("alpha_cagr_net")??avg("alpha_cagr"))+` <small>a year</small>`,`ahead in ${pos} of ${t.length} test years · rank IC ${ok(avg("rank_ic"))?num(avg("rank_ic"),2):"–"} (0 = no skill)`],
     ["Multibagger hit rate",pc(hit),`random quality pick ${pc(base)} (90% of random sets: ${pc(avg("random_hit_lo"))}–${pc(avg("random_hit_hi"))}) · lost half: picks ${pc(avg("blowup_top"))} vs all ${pc(avg("blowup_all"))}`]]
    .map(([a,b,c])=>`<div class="kpi"><div class="t">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
+}
+function youngWatch(){
+  const Y=D.young_watch||[],el=$("youngWatch");if(!el||!Y.length)return;
+  el.innerHTML=`<p class="small" style="text-transform:none"><b>Young / recent listings watch</b> — listed under ${D.settings?.min_listed_years||5} years, so kept off the radar (pre-IPO numbers are often flattering): `+
+    Y.map(r=>`${esc(r.symbol)} (${r.listed_years??"?"}y, score ${r.score})`).join(" · ")+`</p>`;
 }
 function rowsNow(){
   const top=D.radar.map((r,i)=>({rank:i+1,symbol:r.symbol,name:r.name,score:r.score,mcap:r.mcap,pe:r.pe,roce:r.roce,s3:r.sales_cagr3,p3:r.pat_cagr3,good:r.strengths,weak:r.watch}));
@@ -550,7 +556,7 @@ function prereg(){
   $("prBody").innerHTML=`<p>${st}</p><p class="small" style="text-transform:none">Seen while building: ${R.seen_vintages.join(", ")}</p>${hold}
     <p class="small" style="text-transform:none;margin-top:10px"><b>Registrations</b><br>${(R.history||[]).map(h=>`${esc(h.date)} · ${esc(h.pick_hash)} — ${esc(h.reason)}`).join("<br>")}</p>`;
 }
-function render(){prereg();paper();diag();document.querySelectorAll(".hz").forEach(e=>e.textContent=D.settings.horizon_years);kpis();table();backtest();weights();past();ledger()}
+function render(){prereg();paper();diag();document.querySelectorAll(".hz").forEach(e=>e.textContent=D.settings.horizon_years);kpis();table();youngWatch();backtest();weights();past();ledger()}
 document.querySelectorAll(".tabs2 .seg").forEach(b=>b.onclick=()=>{mode=b.dataset.m;limit=100;document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x===b));table()});
 $("q").oninput=()=>{if($("q").value&&mode==="top"){mode="all";document.querySelectorAll(".tabs2 .seg").forEach(x=>x.classList.toggle("on",x.dataset.m==="all"))}limit=100;table()};
 $("fCap").onchange=table;$("more").onclick=()=>{limit+=100;table()};

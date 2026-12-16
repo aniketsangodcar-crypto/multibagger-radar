@@ -13,6 +13,20 @@
     2022,
     2023
    ]
+  },
+  {
+   "date": "2026-12-16",
+   "pick_hash": "3e6bbe2487",
+   "reason": "Tightened quality gate after review of the Indian Stock Screener picks: CFO/PAT 3y min raised 0.5 -> 0.7; receivable days (<=120, rise <=30 over 3y, where known) added. Live-only filters (listing age >=5y, pledge <=20%) don't affect backtest picks. Outcomes for 2024 onward still unseen, so the holdout stays locked.",
+   "seen_vintages": [
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023
+   ]
   }
  ]
 }

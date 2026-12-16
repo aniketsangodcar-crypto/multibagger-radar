@@ -252,6 +252,12 @@ def parse_screener_html(html: str, symbol: str) -> dict | None:
 
     sales = pick(pl, "Sales", "Revenue")
     promoters = pick(shp, "Promoters")
+    pledge = None
+    for li in soup.select("#analysis li, .pros li, .cons li"):
+        m = re.search(r"pledged\s+([\d.]+)\s*%", li.get_text(" ", strip=True), re.I)
+        if m:
+            pledge = float(m.group(1))
+            break
     return {
         "symbol": symbol,
         "name": h1.get_text(strip=True) if h1 else symbol,
@@ -295,7 +301,8 @@ def parse_screener_html(html: str, symbol: str) -> dict | None:
         "roce_hist": {"labels": rt_h, "values": pick(rt, "ROCE %") or []},
         "promoter_pct": next((v for v in reversed(promoters) if v is not None), None)
         if promoters else None,
-        "pledge_pct": None,
+        "pledge_pct": pledge,
+        "debtor_hist": {"labels": rt_h, "values": pick(rt, "Debtor Days") or []},
         "promoter_hist": {"labels": yshp_h, "values": pick(yshp, "Promoters") or []},
     }
 
