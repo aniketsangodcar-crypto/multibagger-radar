@@ -1,0 +1,28 @@
+# Radar version 2: an UNTESTED hypothesis, run on paper beside version 1.
+# Settings come from published evidence and judgement, not from fitting past winners.
+# Changing this file or scripts/radar_v2.py breaks the lock and restarts the test clock.
+universe:
+  min_mcap_cr: 100
+  max_mcap_cr: 10000          # for new buys only: a holding that outgrows this is not sold for it
+  min_monthly_traded_cr: 2
+  min_years: 5                # years of accounts, and years of public shareholding data
+  exclude_lenders: true
+exclude:
+  max_de: 1.5
+  max_pledge: 20
+  min_fscore: 3               # 0-2 is rejected
+  # 3-year total operating cash flow must not be negative
+normal_profit:
+  years: 10                   # up to this many, at least universe.min_years
+  peak_sd: 1.0                # margin more than this many standard deviations above its average = possible peak
+flags:
+  max_debtor_rise3: 30
+  max_dilution3: 30
+portfolio:
+  capital: 1000000
+  holdings: 25
+  max_per_industry: 5
+  sell_below_rank: 75
+  trim_above: 0.15
+  cost_per_side: 0.005
+  reviews: ["02-17", "06-02", "08-17", "11-17"]   # just after quarterly results are due
