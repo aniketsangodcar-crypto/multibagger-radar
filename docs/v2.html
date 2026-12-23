@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar version 2 — paper test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--mist:#EDF0F3;--card:#fff;--ink:#0F1C2E;--ink-2:#4A586B;--ink-3:#5B6A7F;--line:#E1E6EC;--indigo:#3D4FD6;--green:#06714F;--red:#C8372D;--warn:#8F560B;--warn-bg:#FBF1E2;--f:"Schibsted Grotesk",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.5 var(--f);font-variant-numeric:tabular-nums}
+main{max-width:860px;margin:auto;padding:22px 16px 56px}a{color:var(--indigo)}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.05;letter-spacing:-.03em;margin:14px 0 8px}h2{font-size:22px;letter-spacing:-.02em;margin:36px 0 6px}
+p{margin:6px 0 12px;max-width:68ch}.m{color:var(--ink-3);font-size:14px}.up{color:var(--green)}.dn{color:var(--red)}
+.card{background:var(--card);border-radius:14px;padding:16px;margin:12px 0}.big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:14.5px}
+details{border-top:1px solid var(--line)}details:first-of-type{border-top:0}
+summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;cursor:pointer;list-style:none;min-height:48px}summary::-webkit-details-marker{display:none}
+summary small{display:block;color:var(--ink-3);font-size:13px}.r{text-align:right;white-space:nowrap;font-weight:600}.r small{font-weight:400}
+.bar{display:grid;grid-template-columns:auto 1fr 34px;gap:4px 10px;align-items:center;font-size:14px;margin:4px 0 10px}.bar i{height:8px;border-radius:4px;background:var(--indigo);display:block}
+.tag{display:inline-block;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:1px 7px;font-size:12.5px;margin:0 4px 4px 0}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px}td,th{padding:8px 10px 8px 0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}th{color:var(--ink-3);font-weight:500;border:0}td:first-child,th:first-child{text-align:left}td.t{white-space:normal;text-align:left}
+svg{width:100%;height:auto;display:block}.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px}.key b{display:inline-block;width:14px;height:3px;margin:0 6px 4px 0}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;cursor:pointer}:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+</style></head><body><main>
+<a href="index.html">← Radar version 1</a>
+<h1>Radar version 2</h1>
+<p>An untested idea, run on paper with fixed rules beside version 1. It scores value on normal profits, momentum, and improving accounts, one third each.</p>
+<div id="app"><p class="m">Loading…</p></div>
+<h2>The rules</h2>
+<div class="card">
+<p><b>Which stocks:</b> market value ₹100–10,000 Cr, profitable last year, at least ₹2 Cr traded a month, five years listed. Banks and lenders are left out.</p>
+<p><b>Rejected outright:</b> debt above 1.5 times equity, more than 20% of promoter shares pledged, negative operating cash flow over three years, or an F-score of 0–2 (nine yes/no tests of improving accounts).</p>
+<p><b>Normal profit</b> is the lowest of three figures: last year's profit; sales at the average margin of up to 10 years; and book value at the average return on equity. A company with an unusually high margin is tagged “possible peak” and gets no better than a middle mark for improvement.</p>
+<p><b>Portfolio:</b> 25 stocks, about ₹40,000 each, no more than five from one industry. Reviewed in mid-February, early June, mid-August and mid-November. A stock is sold if it fails a rejection rule or falls out of the top 75. There is no profit target, and a company that grows past ₹10,000 Cr is not sold for that.</p>
+<p><b>Costs:</b> 0.5% is taken off every purchase and sale. Tax is not included.</p>
+</div>
+<h2>When to stop</h2>
+<div class="card"><p><b>After 3 years:</b> stop if it is in the bottom quarter of random 25-stock baskets.</p><p><b>After 5 years:</b> stop if it trails the Nifty Smallcap 250 after costs and tax, and use a broad fund instead.</p><p><b>Any rule change</b> restarts the clock. Passing means “not yet rejected”, never “proven”.</p></div>
+<h2>What it cannot see</h2>
+<div class="card"><p>Credit ratings, auditor exits and exchange surveillance are not checked. Look these up before trusting any name. One of the nine F-score tests uses an approximate figure because Screener.in does not show the current ratio. A missing pledge figure is treated as no known pledge. The Nifty lines exclude dividends, while the portfolio includes them.</p></div>
+<p class="m">Educational content only. Not SEBI-registered investment advice. Data: Screener.in, Yahoo Finance, NSE.</p>
+</main>
+<script>
+const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ok=v=>v!==null&&v!==undefined&&Number.isFinite(+v),n=(v,d=0)=>ok(v)?(+v).toLocaleString("en-IN",{maximumFractionDigits:d,minimumFractionDigits:d}):"–";
+const pc=(v,d=1)=>ok(v)?`<span class="${v>=0?"up":"dn"}">${v>=0?"+":"−"}${n(Math.abs(v),d)}%</span>`:"–";
+const get=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+const link=s=>`https://www.screener.in/company/${encodeURIComponent(s)}/`;
+function facts(x){const b=(l,v)=>`<span>${l}</span><i style="width:${Math.max(2,v*100)}%"></i><span>${n(v*100)}</span>`;
+ const tags=[x.peak&&"Possible peak profit",x.debtor_jump&&"Customers paying slower",x.heavy_dilution&&"Many new shares",x.promoter_chg<=-2&&"Promoters cut stake"].filter(Boolean).map(t=>`<span class="tag">${t}</span>`).join("");
+ return `${tags}<div class="bar">${b("Value",x.value)}${b("Momentum",x.momentum)}${b("Improving",x.improve)}</div>
+ <p>Last year's profit ₹${n(x.np)} Cr; normal profit ₹${n(x.normal)} Cr. P/E on normal profit: <b>${x.normal>0?n(x.mcap/x.normal,1):"none (normal profit is negative)"}</b>. Margin ${n(x.margin,1)}% against an average of ${n(x.margin_avg,1)}%.</p>
+ <p class="m">F-score ${x.fscore}/9 · debt ${n(x.de,2)}× equity · ROCE ${n(x.roce,1)}% · ROE ${n(x.roe,1)}% · 6-month return ${n(x.mom6)}% · latest quarter ${ok(x.surprise)?`${e(x.quarter)}, profit ${x.surprise>=0?"up":"down"} on a year ago`:"not available"} · market value ₹${n(x.mcap)} Cr</p>
+ <p><a href="${link(x.symbol)}" target="_blank" rel="noopener">Check credit rating and filings on Screener</a></p>`}
+function chart(L){const all=L.flatMap(s=>s.d.map(p=>p[1])),days=[...new Set(L.flatMap(s=>s.d.map(p=>p[0])))].sort();if(days.length<2)return'<p class="m">The chart starts after two trading days.</p>';
+ const lo=Math.min(...all),hi=Math.max(...all),sp=hi-lo||1,X=d=>days.indexOf(d)/(days.length-1)*600,Y=v=>190-(v-lo)/sp*180;
+ return `<svg viewBox="0 0 600 200" role="img" aria-label="Value of version 2 against version 1 and the Nifty Smallcap 250">${L.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="${s.w}" stroke-linejoin="round" points="${s.d.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}"/>`).join("")}</svg><div class="key">${L.map(s=>`<span><b style="background:${s.c}"></b>${e(s.n)} ${pc((s.d.at(-1)[1]-1)*100)}</span>`).join("")}</div><p class="m">${days[0]} to ${days.at(-1)}. Version 1's line has no trading costs taken off.</p>`}
+(async()=>{const[L,P,C,B,H1]=await Promise.all(["data/v2/latest.json","data/v2/portfolio.json","data/v2/control.json","data/v2/backtest.json","data/paper/history.json"].map(get));let h="";
+ const by=Object.fromEntries((L?.stocks||[]).map(s=>[s.symbol,s]));
+ if(P?.history?.length){const H=P.history,v=H.at(-1).v2,g=(v/P.capital-1)*100,h0=H[0].date,S=[{n:"Version 2",c:"#3D4FD6",w:3,d:H.map(x=>[x.date,x.v2/P.capital])}];
+  const v1=(H1||[]).filter(x=>x.date>=h0);if(v1.length)S.push({n:"Version 1",c:"#C77A12",w:2,d:v1.map(x=>[x.date,x.portfolio/v1[0].portfolio])});
+  const sc=H.filter(x=>x["Nifty Smallcap 250"]);if(sc.length)S.push({n:"Nifty Smallcap 250",c:"#7C8AA0",w:2,d:sc.map(x=>[x.date,x["Nifty Smallcap 250"]/P.capital])});
+  h+=`<div class="card"><div class="big">${pc(g)}</div><p>₹${n(v)} from ₹${n(P.capital)}, after ₹${n(P.costs)} in trading costs. ${P.cash/v>.01?`Cash ${n(P.cash/v*100)}%.`:""}</p>${chart(S)}</div>`;
+  if(C?.ready)h+=`<p>Since ${e(C.from)}, it has beaten <b>${n(C.beats)}%</b> of 5,000 random 25-stock baskets from the same list. Half would be ordinary.</p>`}
+ if(P?.orders){const o=P.orders,nm=s=>e(by[s]?.name||P.holdings[s]?.name||s);h+=`<div class="card"><b>Queued on ${e(o.date)}, traded at the next market close</b>${Object.keys(o.sells).length?`<p>Sell: ${Object.entries(o.sells).map(([s,w])=>`${nm(s)} (${e(w)})`).join(", ")}</p>`:""}${o.buys.length?`<p>Buy: ${o.buys.map(nm).join(", ")}</p>`:""}</div>`}
+ const HO=Object.entries(P?.holdings||{}).sort((a,b)=>b[1].last/b[1].cost-a[1].last/a[1].cost);
+ if(HO.length)h+=`<h2>Holdings</h2><div class="card">${HO.map(([s,x])=>`<details><summary><span><b>${e(x.name)}</b><small>${e(x.industry)}${by[s]?` · rank ${by[s].rank}`:""}${P.notes?.[s]?` · ${e(P.notes[s])}`:""}</small></span><span class="r">${pc((x.last/x.cost-1)*100)}<small>₹${n(x.qty*x.last)}</small></span></summary><p class="m">${n(x.qty)} shares bought ${e(x.bought_on)} at ₹${n(x.cost,2)} including costs · last ₹${n(x.last,2)}</p>${by[s]?facts(by[s]):""}</details>`).join("")}</div>`;
+ if(L){if(L.lock&&!L.locked)h+=`<p class="warn">The rules or code have changed since they were frozen on ${e(L.lock.frozen_on)}. The test clock should restart.</p>`;
+  h+=`<h2>Top 75 today</h2><p class="m">${n(L.scored)} stocks scored on ${e(L.date)}. ${L.lock&&L.locked?`Rules frozen on ${e(L.lock.frozen_on)}.`:""} This is a research list, not a buy list.</p><div class="card" id="top"></div><button id="more">Show all 75</button>`}
+ if(B){h+=`<h2>Check on past years</h2><p>What ₹1 lakh became after three years, split equally at the start and left alone. These years were already known, so a good result proves nothing; only a bad one is informative. Earnings surprise could not be included, and companies that stopped trading are missing.</p><div class="card w"><table><tr><th>Bought July<th>Version 2<th>Version 1<th>Average stock<th>Random baskets beaten</tr>${B.years.map(y=>`<tr><td>${y.year}<td><b>₹${n(y.y3.v2*1e5)}</b><td>₹${n(y.y3.v1_top15*1e5)}<td>₹${n(y.y3.average*1e5)}<td>${n(y.y3.beats_random)}%</tr>`).join("")}</table></div><p class="m">Version 1 uses its top 15 picks for each year. “Average stock” is everything passing version 1's basic filters. Before costs and tax.</p>`}
+ if(P?.trades?.length)h+=`<h2>Trades</h2><div class="card w"><table><tr><th>Date<th>Stock<th>Shares<th>Price<th>Why</tr>${P.trades.slice(-60).reverse().map(t=>`<tr><td>${e(t.date)}<td class="t">${t.side==="BUY"?"Buy":"Sell"} ${e(t.name)}<td>${n(t.qty)}<td>₹${n(t.price,2)}<td>${e(t.why)}</tr>`).join("")}</table></div>`;
+ document.getElementById("app").innerHTML=h||'<p class="warn">No results yet. The first scan has not finished.</p>';
+ if(L){const T=L.stocks.filter(s=>s.new_buy&&s.rank<=75),d=k=>document.getElementById("top").innerHTML=T.slice(0,k).map(x=>`<details><summary><span><b>${x.rank}. ${e(x.name)}</b><small>${e(x.industry)}${x.peak?" · possible peak":""}</small></span><span class="r">${n(x.score)}<small>of 100</small></span></summary>${facts(x)}</details>`).join("");d(15);const b=document.getElementById("more");b.onclick=()=>{d(75);b.remove()}}
+})();
+</script></body></html>

@@ -41,3 +41,8 @@ Settings live in `rules/radar_rules.yaml` (vintages, horizon, target multiple, g
 | Hindsight in design | rules versioned by hash; every run's top 50 frozen in `docs/data/ledger.json` and tracked forward | tracked |
 
 **A shortlist, not a buy list.** Even a good model will be wrong on most names.
+
+
+## Version 2 (paper test)
+
+`docs/v2.html` shows a second set of rules running on paper beside version 1: value on normal profits, momentum, and improving accounts, one third each, 25 stocks. It is an untested hypothesis. Rules are in `rules/radar_v2_rules.yaml`; changing them or `scripts/radar_v2.py` breaks the lock in `rules/radar_v2_lock.json` and restarts the test clock. The job is `.github/workflows/radar-v2.yml`. Version 1's rules and code are unchanged.
