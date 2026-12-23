@@ -3,8 +3,6 @@ on:
   schedule:
     - cron: "30 4 2,17 * *"     # 10:00 IST on the 2nd and 17th, after version 1's scan
     - cron: "25 11 * * 1-5"     # 16:55 IST on weekdays: prices and queued trades only
-  push:
-    branches: [radar-v2]        # test runs before merging
   workflow_dispatch:
     inputs:
       scan: {description: Score stocks again, type: boolean, default: true}
@@ -17,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 env:
   PYTHONUNBUFFERED: "1"
-  SCAN: ${{ github.event_name == 'push' || inputs.scan || github.event.schedule == '30 4 2,17 * *' }}
+  SCAN: ${{ inputs.scan || github.event.schedule == '30 4 2,17 * *' }}
 jobs:
   v2:
     runs-on: ubuntu-latest
@@ -43,7 +41,7 @@ jobs:
           key: radar-v2-${{ github.run_id }}
           restore-keys: radar-v2-
       - name: Past-years check
-        if: github.event_name == 'push' || inputs.backtest
+        if: inputs.backtest
         run: python scripts/radar_v2.py --backtest
       - name: Scan
         if: env.SCAN == 'true'
@@ -55,7 +53,6 @@ jobs:
           path: data/cache/v2_pages.json.gz
           key: radar-v2-${{ github.run_id }}
       - name: Paper portfolio
-        if: github.event_name != 'push'
         run: |
           if [ "$SCAN" = "true" ]; then python scripts/radar_v2_paper.py --review --control; else python scripts/radar_v2_paper.py; fi
       - name: Commit results
@@ -68,7 +65,7 @@ jobs:
           git pull --rebase --autostash
           git push
       - name: Republish the site
-        if: always() && github.event_name != 'push'
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request failed"
