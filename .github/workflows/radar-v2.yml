@@ -1,8 +1,6 @@
 name: Radar version 2 (paper test)
 on:
-  schedule:
-    - cron: "30 4 2,17 * *"     # 10:00 IST on the 2nd and 17th, after version 1's scan
-    - cron: "25 11 * * 1-5"     # 16:55 IST on weekdays: prices and queued trades only
+  # schedule removed 24 Dec 2026: wave-screener now runs this
   workflow_dispatch:
     inputs:
       scan: {description: Score stocks again, type: boolean, default: true}

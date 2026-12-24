@@ -1,10 +1,7 @@
 name: Multibagger Radar
 
 on:
-  schedule:
-    - cron: "30 20 1,16 * *"   # 02:00 IST on the 2nd and 17th of each month
-  push:
-    paths: [".github/radar-trigger"]   # edit this file to start a run: "<limit> <budget_min>"
+  # schedule removed 24 Dec 2026: wave-screener now runs this
   workflow_dispatch:
     inputs:
       limit:

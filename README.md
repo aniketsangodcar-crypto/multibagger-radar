@@ -1,3 +1,5 @@
+> **Moved.** This tool now lives in [wave-screener](https://github.com/aniketsangodcar-crypto/wave-screener/tree/main/tools/radar) and at https://aniketsangodcar-crypto.github.io/wave-screener/radar/. This repo is kept for its history.
+
 # Multibagger Radar (India)
 
 Finds listed Indian companies that look **today** the way past multibaggers looked **before** their run — and shows how well that has worked on years it never saw.
