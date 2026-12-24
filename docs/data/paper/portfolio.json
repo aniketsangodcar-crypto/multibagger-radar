@@ -15,11 +15,11 @@
       "qty": 460,
       "cash": 157.0,
       "bought_on": "2026-12-14",
-      "last_price": 211.84,
-      "last_date": "2026-12-23",
-      "value": 97603.4,
-      "pnl": -2396.6,
-      "pnl_pct": -2.4
+      "last_price": 207.49,
+      "last_date": "2026-12-24",
+      "value": 95602.4,
+      "pnl": -4397.6,
+      "pnl_pct": -4.4
     },
     {
       "symbol": "ARIES",
@@ -30,11 +30,11 @@
       "qty": 188,
       "cash": 388.2,
       "bought_on": "2026-12-14",
-      "last_price": 470.2,
-      "last_date": "2026-12-23",
-      "value": 88785.8,
-      "pnl": -11214.2,
-      "pnl_pct": -11.21
+      "last_price": 472.7,
+      "last_date": "2026-12-24",
+      "value": 89255.8,
+      "pnl": -10744.2,
+      "pnl_pct": -10.74
     },
     {
       "symbol": "TPLPLASTEH",
@@ -45,11 +45,11 @@
       "qty": 1247,
       "cash": 52.95,
       "bought_on": "2026-12-14",
-      "last_price": 77.76,
-      "last_date": "2026-12-23",
-      "value": 97019.67,
-      "pnl": -2980.33,
-      "pnl_pct": -2.98
+      "last_price": 83.76,
+      "last_date": "2026-12-24",
+      "value": 104501.67,
+      "pnl": 4501.67,
+      "pnl_pct": 4.5
     },
     {
       "symbol": "NILE",
@@ -60,11 +60,11 @@
       "qty": 88,
       "cash": 577.6,
       "bought_on": "2026-12-14",
-      "last_price": 1095.1,
-      "last_date": "2026-12-23",
-      "value": 96946.4,
-      "pnl": -3053.6,
-      "pnl_pct": -3.05
+      "last_price": 1083.8,
+      "last_date": "2026-12-24",
+      "value": 95952.0,
+      "pnl": -4048.0,
+      "pnl_pct": -4.05
     },
     {
       "symbol": "MGEL",
@@ -75,11 +75,11 @@
       "qty": 4916,
       "cash": 8.56,
       "bought_on": "2026-12-14",
-      "last_price": 20.65,
-      "last_date": "2026-12-23",
-      "value": 101523.96,
-      "pnl": 1523.96,
-      "pnl_pct": 1.52
+      "last_price": 20.42,
+      "last_date": "2026-12-24",
+      "value": 100393.28,
+      "pnl": 393.28,
+      "pnl_pct": 0.39
     },
     {
       "symbol": "REMSONSIND",
@@ -90,11 +90,11 @@
       "qty": 1195,
       "cash": 26.3,
       "bought_on": "2026-12-14",
-      "last_price": 79.49,
-      "last_date": "2026-12-23",
-      "value": 95016.85,
-      "pnl": -4983.15,
-      "pnl_pct": -4.98
+      "last_price": 79.6,
+      "last_date": "2026-12-24",
+      "value": 95148.3,
+      "pnl": -4851.7,
+      "pnl_pct": -4.85
     },
     {
       "symbol": "FILATEX",
@@ -105,11 +105,11 @@
       "qty": 901,
       "cash": 7.02,
       "bought_on": "2026-12-14",
-      "last_price": 101.21,
-      "last_date": "2026-12-23",
-      "value": 91197.23,
-      "pnl": -8802.77,
-      "pnl_pct": -8.8
+      "last_price": 102.96,
+      "last_date": "2026-12-24",
+      "value": 92773.98,
+      "pnl": -7226.02,
+      "pnl_pct": -7.23
     },
     {
       "symbol": "ALUFLUOR",
@@ -120,11 +120,11 @@
       "qty": 152,
       "cash": 409.6,
       "bought_on": "2026-12-14",
-      "last_price": 675.35,
-      "last_date": "2026-12-23",
-      "value": 103062.8,
-      "pnl": 3062.8,
-      "pnl_pct": 3.06
+      "last_price": 652.55,
+      "last_date": "2026-12-24",
+      "value": 99597.2,
+      "pnl": -402.8,
+      "pnl_pct": -0.4
     },
     {
       "symbol": "HARIOMPIPE",
@@ -135,11 +135,11 @@
       "qty": 323,
       "cash": 31.5,
       "bought_on": "2026-12-14",
-      "last_price": 311.6,
-      "last_date": "2026-12-23",
-      "value": 100678.3,
-      "pnl": 678.3,
-      "pnl_pct": 0.68
+      "last_price": 313.2,
+      "last_date": "2026-12-24",
+      "value": 101195.1,
+      "pnl": 1195.1,
+      "pnl_pct": 1.2
     },
     {
       "symbol": "TEAMLEASE",
@@ -150,11 +150,11 @@
       "qty": 99,
       "cash": 297.1,
       "bought_on": "2026-12-14",
-      "last_price": 942.7,
-      "last_date": "2026-12-23",
-      "value": 93624.4,
-      "pnl": -6375.6,
-      "pnl_pct": -6.38
+      "last_price": 949.5,
+      "last_date": "2026-12-24",
+      "value": 94297.6,
+      "pnl": -5702.4,
+      "pnl_pct": -5.7
     }
   ],
   "benchmarks": {
@@ -169,7 +169,7 @@
       "bought_on": "2026-12-14"
     }
   },
-  "updated": "2026-12-23T23:25:33+05:30",
+  "updated": "2026-12-24T19:13:28+05:30",
   "invested": 1000000,
-  "value": 965458.81
+  "value": 968717.34
 }
